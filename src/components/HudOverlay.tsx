@@ -230,14 +230,17 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
               <span>Codex</span>
             </button>
 
-            <button
-              onClick={onStartBoss}
-              title="Play Boss Fight"
-              className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Swords className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-              <span>Boss</span>
-            </button>
+            {progress.readySubjectsCount > 0 &&
+              progress.completedReadyCount >= progress.readySubjectsCount && (
+                <button
+                  onClick={onStartBoss}
+                  title="Face El Rey Calavera"
+                  className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Swords className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>Boss</span>
+                </button>
+              )}
           </div>
         </div>
 

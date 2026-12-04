@@ -128,6 +128,9 @@ export default function App() {
   const readySubjectCount = NPC_PROFILES.filter(
     (n) => Boolean(n.dialogueScene?.lines.length) || QUEST_NODES.some((q) => q.subjectId === n.id)
   ).length;
+  const allSubjectsCompleted = readySubjectCount > 0 && completedRelics.size >= readySubjectCount;
+  const allSubjectsCompletedRef = useRef(false);
+  allSubjectsCompletedRef.current = allSubjectsCompleted;
 
   const progress = useMemo(
     () =>
@@ -233,6 +236,10 @@ export default function App() {
         showBanner('Don Cempa enters Pueblo de los Muertos!');
       },
       onEnterBossFight: () => {
+        if (!allSubjectsCompletedRef.current) {
+          showBanner(`Complete all ${readySubjectCount} subjects first before facing El Rey Calavera!`);
+          return;
+        }
         audioEngine.playBossRoar();
         setDialogueNpcId(null);
         setStudioTab(null);
@@ -455,7 +462,13 @@ export default function App() {
     setPhase('playing');
   }, []);
 
-  const handleStartBossTest = useCallback(() => {
+  const handleStartBoss = useCallback(() => {
+    if (!allSubjectsCompletedRef.current) {
+      showBanner(
+        `Complete all ${readySubjectCount} subjects first (${completedRelics.size}/${readySubjectCount}) before facing El Rey Calavera!`
+      );
+      return;
+    }
     audioEngine.unlockAndStartMusic();
     audioEngine.playBossRoar();
     audioEngine.stopSpeech();
@@ -475,7 +488,7 @@ export default function App() {
     setPhase('playing');
     engineRef.current?.setPhase('playing');
     engineRef.current?.startBossFight();
-  }, []);
+  }, [completedRelics.size, readySubjectCount, showBanner]);
 
   const handleTalkNpc = useCallback((id: SubjectId) => {
     setActiveQuestId(id);
@@ -563,7 +576,6 @@ export default function App() {
       {phase === 'title' && (
         <TitleScreen
           onStart={handleStart}
-          onStartBoss={handleStartBossTest}
           onOpenGuide={() => setStudioTab('guide')}
         />
       )}
@@ -648,7 +660,7 @@ export default function App() {
             }}
             onToggleShiftLock={() => engineRef.current?.toggleShiftLock()}
             onPause={() => setPhase('paused')}
-            onStartBoss={handleStartBossTest}
+            onStartBoss={handleStartBoss}
             showTouchControls={showTouchControls}
             onToggleTouchControls={() => {
               audioEngine.playUiClick();
@@ -762,18 +774,22 @@ export default function App() {
                       setPhase('playing');
                       setStudioTab('guide');
                     }}
-                    className="coco-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-none text-xs font-medium whitespace-nowrap cursor-pointer"
+                    className={`coco-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-none text-xs font-medium whitespace-nowrap cursor-pointer ${
+                      allSubjectsCompleted ? '' : 'col-span-2'
+                    }`}
                   >
                     <PixelBookIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>Altar Codex</span>
                   </button>
-                  <button
-                    onClick={handleStartBossTest}
-                    className="coco-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-none text-xs font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap cursor-pointer"
-                  >
-                    <Swords className="w-3.5 h-3.5 text-rose-400 shrink-0" />
-                    <span>Boss Fight</span>
-                  </button>
+                  {allSubjectsCompleted && (
+                    <button
+                      onClick={handleStartBoss}
+                      className="coco-btn flex items-center justify-center gap-1.5 py-2 px-3 rounded-none text-xs font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap cursor-pointer"
+                    >
+                      <Swords className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                      <span>Boss Fight</span>
+                    </button>
+                  )}
                 </div>
                 <button
                   disabled={downloadingGameHtml}

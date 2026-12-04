@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Play, Swords } from 'lucide-react';
+import { Download, Play } from 'lucide-react';
 import { audioEngine } from '../engine/audioEngine';
 import { downloadWholeGameHtml } from '../utils/downloadWholeGameHtml';
 import {
@@ -11,7 +11,6 @@ import { TitleCharactersLineup } from './TitleCharactersLineup';
 
 interface TitleScreenProps {
   onStart: () => void;
-  onStartBoss: () => void;
   onOpenGuide: () => void;
 }
 
@@ -31,7 +30,6 @@ const STATIC_PIXEL_STARS = [
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
-  onStartBoss,
   onOpenGuide,
 }) => {
   const [downloadingHtml, setDownloadingHtml] = useState(false);
@@ -155,18 +153,6 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           >
             <Play className="w-4 h-4 fill-[#150D29]" />
             <span>{isEntering ? 'Entering...' : 'Play'}</span>
-          </button>
-
-          <button
-            disabled={isEntering}
-            onClick={() => {
-              if (isEntering) return;
-              onStartBoss();
-            }}
-            className="coco-btn flex items-center gap-2 px-4 py-3 rounded-none text-sm font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
-          >
-            <Swords className="w-4 h-4 text-rose-400" />
-            <span>Boss Fight</span>
           </button>
 
           <button
