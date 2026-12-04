@@ -11,7 +11,7 @@ interface TitleCharacterSpec {
   accent: string;
   hair: string;
   hat: 'crown' | 'sombrero' | 'goggles_green' | 'visor' | 'beret_rose' | 'beret_violet' | 'cap_amber' | 'none';
-  prop: 'diamond' | 'potion' | 'book' | 'flag_fr' | 'mic' | 'globe' | 'marigold';
+  prop: 'diamond' | 'potion' | 'vial' | 'book' | 'flag_fr' | 'mic' | 'globe' | 'marigold';
   isSkull?: boolean;
 }
 
@@ -37,6 +37,18 @@ const LINEUP: TitleCharacterSpec[] = [
     outfit: '#E2E8F0',
     accent: '#22C55E',
     hair: '#1A1512',
+    hat: 'goggles_green',
+    prop: 'potion',
+  },
+  {
+    id: 'ali',
+    name: 'Ali',
+    role: 'Chem',
+    delayMs: 130,
+    skin: '#D49B78',
+    outfit: '#E2E8F0',
+    accent: '#22C55E',
+    hair: '#1A110E',
     hat: 'goggles_green',
     prop: 'potion',
   },
@@ -118,8 +130,8 @@ const CharacterSprite: React.FC<{ char: TitleCharacterSpec; isJumping?: boolean 
   isJumping = false,
 }) => {
   const sizeCls = char.isHero
-    ? 'w-16 h-24 sm:w-20 sm:h-28'
-    : 'w-11 h-16 sm:w-14 sm:h-20';
+    ? 'w-14 h-20 sm:w-20 sm:h-28'
+    : 'w-10 h-14 sm:w-14 sm:h-20';
 
   const spriteAnimClass = isJumping
     ? char.isHero
@@ -200,6 +212,12 @@ const CharacterSprite: React.FC<{ char: TitleCharacterSpec; isJumping?: boolean 
           <>
             <rect x="18" y="15" width="4" height="5" fill="#090612" />
             <rect x="19" y="17" width="2" height="2" fill="#22C55E" />
+          </>
+        )}
+        {char.prop === 'vial' && (
+          <>
+            <rect x="18" y="15" width="4" height="5" fill="#090612" />
+            <rect x="19" y="17" width="2" height="2" fill="#F59E0B" />
           </>
         )}
         {char.prop === 'book' && (
@@ -332,6 +350,14 @@ const CharacterSprite: React.FC<{ char: TitleCharacterSpec; isJumping?: boolean 
             />
           </>
         )}
+        {char.hat === 'cap_amber' && (
+          <>
+            <rect x="6" y="2" width="12" height="3" fill="#090612" />
+            <rect x="7" y="3" width="10" height="2" fill="#D97706" />
+            <rect x="14" y="4" width="6" height="2" fill="#090612" />
+            <rect x="14" y="4" width="5" height="1" fill="#F59E0B" />
+          </>
+        )}
         </svg>
 
         <div
@@ -359,7 +385,7 @@ export const TitleCharactersLineup: React.FC<{ isJumping?: boolean }> = ({
   isJumping = false,
 }) => {
   return (
-    <div className="relative z-10 flex items-end justify-center gap-1 sm:gap-2.5 md:gap-4 px-2 pt-2">
+    <div className="relative z-10 flex items-end justify-center gap-0.5 sm:gap-2 md:gap-3.5 px-2 pt-2">
       {LINEUP.map((char) => (
         <CharacterSprite key={char.id} char={char} isJumping={isJumping} />
       ))}

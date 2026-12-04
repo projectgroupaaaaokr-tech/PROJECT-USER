@@ -108,10 +108,10 @@ export const ChemistryNpc3DViewer: React.FC<ChemistryNpc3DViewerProps> = ({
       {
         id: 'chem_ali',
         skinColor: '#D49B78',
-        torsoColor: '#9A3412',
-        accentColor: '#EA580C',
-        pantsColor: '#292524',
-        shoeColor: '#431407',
+        torsoColor: '#F8FAFC',
+        accentColor: '#10B981',
+        pantsColor: '#1E293B',
+        shoeColor: '#064E3B',
         outfitStyle: 'lab',
       },
       maxAniso
