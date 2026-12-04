@@ -1060,7 +1060,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
           {(mr?.nearbyActionLabel || mr?.activeCaptionText) && (
             <div className="mx-auto max-w-xl w-full flex flex-col items-center gap-1">
               {mr?.nearbyActionLabel &&
-                (mr.nearbyActionLabel.startsWith('[E]') ? (
+                (!mr.nearbyActionLabel.startsWith('KINDLE ALL') ? (
                   <button
                     type="button"
                     onClick={onMemoryAction}
@@ -1095,7 +1095,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
             <div className="flex items-end justify-between gap-2">
               <MobileArrowPad onMove={onTouchMove} size="compact" />
               <div className="pointer-events-auto coco-panel rounded-none p-0.5 sm:p-1 flex gap-1 sm:gap-1.5 touch-none select-none">
-                {mr?.nearbyActionLabel?.startsWith('[E]') && (
+                {mr?.nearbyActionLabel && !mr.nearbyActionLabel.startsWith('KINDLE ALL') && (
                   <button
                     type="button"
                     onPointerDown={(e) => {

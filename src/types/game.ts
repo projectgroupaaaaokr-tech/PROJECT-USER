@@ -127,11 +127,20 @@ export interface NpcProfile {
 export type MusicStage =
   | 'title'
   | 'plaza'
+  | 'hallway'
   | 'math'
+  | 'english'
+  | 'chemistry'
   | 'french'
   | 'german'
-  | 'booth'
+  | 'social_studies'
+  | 'subject_cutscene'
+  | 'side_quest'
+  | 'boss_pre_panic'
   | 'boss'
+  | 'flashback'
+  | 'memory_realm'
+  | 'boss_ascension'
   | 'lament'
   | 'victory';
 

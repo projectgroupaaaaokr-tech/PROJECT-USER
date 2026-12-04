@@ -1004,7 +1004,7 @@ export function createMemorySanctuary(): MemorySanctuarySystem {
           newlyKindledStep = d.id;
         }
       } else if (dist < 4.5 && !d.kindled) {
-        nearbyActionLabel = `[E] KINDLE MEMORY ${d.id}`;
+        nearbyActionLabel = `KINDLE MEMORY ${d.id}`;
         activeNearbyAction = (`candle${d.id}`) as 'candle1' | 'candle2' | 'candle3';
       } else if (dist < 5.5 && d.kindled) {
         lastCaptionId = d.id;
@@ -1093,7 +1093,7 @@ export function createMemorySanctuary(): MemorySanctuarySystem {
           lastCaptionId = 4;
           newlyKindledSummit = true;
         } else {
-          nearbyActionLabel = '[E] PLACE MARIGOLD & REMEMBER MATEO';
+          nearbyActionLabel = 'PLACE MARIGOLD & REMEMBER MATEO';
           activeNearbyAction = 'summit';
         }
       } else {

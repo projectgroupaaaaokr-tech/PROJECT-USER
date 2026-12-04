@@ -50,12 +50,12 @@ export const MasteryModal: React.FC<MasteryModalProps> = ({
   const lockedSideQuestCount = SIDE_QUESTS.length - unlockedSideQuests.length;
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#0B0618]/86 flex items-center justify-center p-3 sm:p-6">
-      <div className="w-full max-w-5xl max-h-[90vh] flex flex-col bg-[#150D29] border-[3px] border-[#090612] shadow-[6px_6px_0_#090612] overflow-hidden">
+    <div className="fixed inset-0 z-40 bg-[#0B0618]/86 flex items-center justify-center p-2 sm:p-6">
+      <div className="w-full max-w-5xl max-h-[92dvh] flex flex-col bg-[#150D29] border-[3px] border-[#090612] shadow-[6px_6px_0_#090612] overflow-hidden">
         <div className="h-[3px] w-full bg-gradient-to-r from-amber-500 via-fuchsia-500 to-amber-500 shrink-0" />
 
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b-2 border-[#090612] bg-[#100920]">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-b-2 border-[#090612] bg-[#100920]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-amber-400 border-2 border-[#090612] flex items-center justify-center shrink-0">
               <PixelBookIcon className="w-6 h-6" />
@@ -72,14 +72,14 @@ export const MasteryModal: React.FC<MasteryModalProps> = ({
 
           <button
             onClick={onClose}
-            title="Close (Esc)"
+            title="Close"
             className="coco-btn p-2 rounded-none text-[#FAF5EE]/85 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto studio-scroll space-y-5">
+        <div className="p-3.5 sm:p-5 overflow-y-auto studio-scroll space-y-4 sm:space-y-5">
           {/* Interactive 6-Piece Living Ofrenda Puzzle Board */}
           <OfrendaPuzzleBoard
             completedRelics={completedRelics}

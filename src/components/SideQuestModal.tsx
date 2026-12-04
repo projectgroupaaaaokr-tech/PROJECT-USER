@@ -561,7 +561,7 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              title="Close (Esc)"
+              title="Close"
               className="coco-btn p-2 cursor-pointer"
             >
               <X className="w-4 h-4" />

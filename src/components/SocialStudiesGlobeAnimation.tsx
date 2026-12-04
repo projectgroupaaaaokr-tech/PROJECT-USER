@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { SOCIAL_STUDIES_EXHIBIT } from '../data/projectContent';
 import { audioEngine } from '../engine/audioEngine';
+import { createSafeWebGLRenderer } from '../utils/webglSafe';
 import { createEarthGlobeTexture } from '../engine/textures';
 import { DialogueCastMember, DialogueScene, NpcProfile, SubjectId } from '../types/game';
 import { DialogueTextbox } from './DialogueTextbox';
@@ -1348,39 +1349,15 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
     const width = Math.max(320, container.clientWidth);
     const height = Math.max(240, container.clientHeight);
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      try {
-        renderer = new THREE.WebGLRenderer({
-          antialias: false,
-          powerPreference: 'default',
-        });
-      } catch {
-        return;
-      }
-    }
-
-    const isSoftwareGl = (() => {
-      try {
-        const gl = renderer.getContext();
-        const ext = gl.getExtension('WEBGL_debug_renderer_info');
-        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-        const gpu = String(gl.getParameter(param));
-        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-      } catch {
-        return false;
-      }
-    })();
+    const safe = createSafeWebGLRenderer({ alpha: false, antialias: true });
+    if (!safe) return;
+    const renderer = safe.renderer;
+    const isSoftwareGl = safe.isSoftwareGl;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.domElement.style.imageRendering = 'auto';
     container.innerHTML = '';
@@ -2628,7 +2605,7 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
 
           <button
             onClick={onClose}
-            title="Exit (Esc)"
+            title="Exit"
             className="coco-btn p-2 rounded-none bg-rose-950 text-rose-200 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />

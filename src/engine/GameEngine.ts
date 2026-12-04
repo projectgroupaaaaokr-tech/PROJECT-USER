@@ -19,6 +19,7 @@ import {
   ThrowClimaxResult,
 } from '../types/game';
 import { MemorySanctuarySystem, createMemorySanctuary } from './memorySanctuaryBuilder';
+import { WEBGL_UNAVAILABLE_ERROR, createSafeWebGLRenderer } from '../utils/webglSafe';
 import { audioEngine } from './audioEngine';
 import {
   BossArenaRefs,
@@ -119,6 +120,7 @@ export class GameEngine {
   private camera: THREE.PerspectiveCamera;
   private clock = new THREE.Clock();
   private isSoftwareGl = false;
+  private contextLost = false;
   private frameId = 0;
   private disposed = false;
 
@@ -288,36 +290,22 @@ export class GameEngine {
     this.container = container;
     this.callbacks = callbacks;
 
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      renderer = new THREE.WebGLRenderer({
-        antialias: false,
-        powerPreference: 'default',
-      });
+    const safeRenderer = createSafeWebGLRenderer({
+      alpha: false,
+      antialias: false,
+    });
+    if (!safeRenderer) {
+      throw new Error(WEBGL_UNAVAILABLE_ERROR);
     }
-    this.renderer = renderer;
 
-    this.isSoftwareGl = (() => {
-      try {
-        const gl = this.renderer.getContext();
-        const ext = gl.getExtension('WEBGL_debug_renderer_info');
-        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-        const gpu = String(gl.getParameter(param));
-        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-      } catch {
-        return false;
-      }
-    })();
+    this.renderer = safeRenderer.renderer;
+    this.isSoftwareGl = safeRenderer.isSoftwareGl;
 
+    const maxDpr = this.isSoftwareGl ? 1 : 1.5;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
-    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.setSize(
@@ -344,8 +332,9 @@ export class GameEngine {
     this.keyLight = new THREE.DirectionalLight(0xfffbeb, 1.92);
     this.keyLight.position.set(-28, 42, -22);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.width = 1024;
-    this.keyLight.shadow.mapSize.height = 1024;
+    const shadowRes = 512;
+    this.keyLight.shadow.mapSize.width = shadowRes;
+    this.keyLight.shadow.mapSize.height = shadowRes;
     this.keyLight.shadow.camera.near = 5;
     this.keyLight.shadow.camera.far = 175;
     const d = 72;
@@ -600,13 +589,21 @@ export class GameEngine {
     this.world.setActiveRoom('outside');
     this.world.updateProgressVisuals(this.completedSubjectIds, this.completedSideQuestIds);
 
-    if (!this.isSoftwareGl) {
-      this.renderer.compile(this.scene, this.camera);
-    }
-
     this.bindEvents();
     this.startLoop();
   }
+
+  private onDomContextLost = (e: Event) => {
+    e.preventDefault();
+    this.contextLost = true;
+  };
+
+  private onDomContextRestored = () => {
+    this.contextLost = false;
+    if (!this.disposed) {
+      this.applyRendererResolution();
+    }
+  };
 
   private bindEvents() {
     window.addEventListener('resize', this.onResize);
@@ -618,6 +615,8 @@ export class GameEngine {
     document.addEventListener('visibilitychange', this.onVisibilityChange);
 
     const dom = this.renderer.domElement;
+    dom.addEventListener('webglcontextlost', this.onDomContextLost);
+    dom.addEventListener('webglcontextrestored', this.onDomContextRestored);
     dom.addEventListener('contextmenu', this.onContextMenu);
     dom.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
@@ -668,7 +667,8 @@ export class GameEngine {
       this.renderer.setSize(pixelW, pixelH, false);
       dom.style.imageRendering = 'pixelated';
     } else {
-      this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+      const maxDpr = this.isSoftwareGl ? 1 : 1.5;
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
       this.renderer.setSize(w, h, true);
       dom.style.imageRendering = 'auto';
     }
@@ -784,23 +784,6 @@ export class GameEngine {
     if (active && active !== document.body && typeof active.blur === 'function') {
       active.blur();
     }
-    const dom = this.renderer.domElement;
-    if (this.shiftLock && this.phase === 'playing' && !this.modalOpen && document.pointerLockElement !== dom) {
-      try {
-        dom.requestPointerLock?.();
-      } catch {
-        // Fallback smoothly to drag look if iframe blocks pointer lock
-      }
-    }
-    if (
-      document.pointerLockElement === dom &&
-      this.bossStage === 'combat' &&
-      this.phase === 'playing' &&
-      !this.modalOpen
-    ) {
-      this.swingSword();
-      return;
-    }
     this.isDragging = true;
     this.dragPointerId = e.pointerId;
     this.lastPointerX = e.clientX;
@@ -813,12 +796,6 @@ export class GameEngine {
   private onPointerMove = (e: PointerEvent) => {
     const minPitch = -0.82;
     const maxPitch = 1.15;
-    const dom = this.renderer.domElement;
-    if (document.pointerLockElement === dom) {
-      this.camYaw -= e.movementX * 0.0045;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + e.movementY * 0.0042, minPitch, maxPitch);
-      return;
-    }
     if (!this.isDragging || (this.dragPointerId !== null && e.pointerId !== this.dragPointerId)) {
       return;
     }
@@ -854,14 +831,6 @@ export class GameEngine {
   public toggleShiftLock(force?: boolean) {
     const next = typeof force === 'boolean' ? force : !this.shiftLock;
     this.shiftLock = next;
-    const dom = this.renderer.domElement;
-    if (!next && document.pointerLockElement === dom) {
-      try {
-        document.exitPointerLock?.();
-      } catch {
-        // Ignore
-      }
-    }
     this.emitBossState(true);
     this.emitTelemetry(0.1);
   }
@@ -1487,6 +1456,7 @@ export class GameEngine {
       this.bossArena.root.visible = true;
       this.bossArena.root.position.y = -34;
       this.bossArena.submergeMistRing.visible = true;
+      audioEngine.stopCutsceneAudio();
       audioEngine.playVolcanoCrack();
       this.emitBossState(true);
     }
@@ -1526,7 +1496,7 @@ export class GameEngine {
     }
     this.bossStage = 'combat';
     this.setPixelBossMode(true);
-    this.bossStatusHint = 'Parry [F] throws, Air-Slam [Space+F], & bait Boss into Pillars!';
+    this.bossStatusHint = 'Tap HIT to parry throws, AIR to slam, & bait Boss into Pillars!';
     this.bossStatusHintTimer = 4.2;
     this.clearInputs();
     this.emitBossState(true);
@@ -1890,19 +1860,13 @@ export class GameEngine {
     this.volcanoCrackPlayed = false;
     this.heavenlyBreakoutPlayed = false;
     this.whisperPlayed = false;
-    audioEngine.setCutsceneMusicLevel(1);
+    audioEngine.stopCutsceneAudio();
+    audioEngine.setCutsceneMusicLevel(1, 22000);
     this.clearInputs();
     this.clearDisassembledBonesAndDust();
     this.resetBossArenaGeometry();
     this.setPixelBossMode(false);
 
-    if (document.pointerLockElement === this.renderer.domElement) {
-      try {
-        document.exitPointerLock?.();
-      } catch {
-        // Ignore
-      }
-    }
     this.bossArena.root.add(this.bossArena.giantBoss.root);
     this.bossArena.root.add(this.bossArena.fireSystem.mesh);
     this.world.setOutsidePanicMode(false);
@@ -2753,13 +2717,6 @@ export class GameEngine {
       t.mesh.visible = false;
     });
     this.setPixelBossMode(true);
-    if (document.pointerLockElement === this.renderer.domElement) {
-      try {
-        document.exitPointerLock?.();
-      } catch {
-        // Ignore
-      }
-    }
     audioEngine.playBossRoar();
     this.emitBossState(true);
   }
@@ -2798,13 +2755,6 @@ export class GameEngine {
       t.mesh.visible = false;
     });
     this.setPixelBossMode(true);
-    if (document.pointerLockElement === this.renderer.domElement) {
-      try {
-        document.exitPointerLock?.();
-      } catch {
-        // Ignore
-      }
-    }
     this.emitBossState(true);
   }
 
@@ -2889,13 +2839,6 @@ export class GameEngine {
       });
       this.clearInputs();
       this.setPixelBossMode(true);
-      if (document.pointerLockElement === this.renderer.domElement) {
-        try {
-          document.exitPointerLock?.();
-        } catch {
-          // Ignore
-        }
-      }
       this.playerPos.set(0, 0.55, 11.2);
       this.playerVel.set(0, 0, 0);
       this.playerYaw = Math.PI;
@@ -4997,7 +4940,7 @@ export class GameEngine {
         this.setBossHint(
           preAwakenOverpower
             ? 'INFERNAL METEOR BARRAGE! Brace for impact!'
-            : 'METEOR VOLLEY! Dash or Parry [F] a Skull Meteor back!',
+            : 'METEOR VOLLEY! Tap DASH or HIT to parry a Skull Meteor!',
           2.2
         );
       } else {
@@ -5173,13 +5116,6 @@ export class GameEngine {
       }
       this.bossStage = 'defeat';
       this.clearInputs();
-      if (document.pointerLockElement === this.renderer.domElement) {
-        try {
-          document.exitPointerLock?.();
-        } catch {
-          // Ignore
-        }
-      }
       this.emitBossState(true);
     } else {
       this.emitBossState(true);
@@ -6069,7 +6005,9 @@ export class GameEngine {
         }
         this.world.updateBillboards(this.camera.position, this.currentRoom);
 
-        this.renderer.render(this.scene, this.camera);
+        if (!this.contextLost) {
+          this.renderer.render(this.scene, this.camera);
+        }
       }
 
       if (this.stagePositionListener) {
@@ -6151,6 +6089,8 @@ export class GameEngine {
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
 
     const dom = this.renderer.domElement;
+    dom.removeEventListener('webglcontextlost', this.onDomContextLost);
+    dom.removeEventListener('webglcontextrestored', this.onDomContextRestored);
     dom.removeEventListener('contextmenu', this.onContextMenu);
     dom.removeEventListener('pointerdown', this.onPointerDown);
     window.removeEventListener('pointermove', this.onPointerMove);

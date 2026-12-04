@@ -105,18 +105,12 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(true);
   const [contextLost, setContextLost] = useState(false);
+  const [engineRetryKey, setEngineRetryKey] = useState(0);
   const [downloadingGameHtml, setDownloadingGameHtml] = useState(false);
   const [cutsceneSubjectId, setCutsceneSubjectId] = useState<SubjectId | null>(null);
   const [pendingBossAfterCutscene, setPendingBossAfterCutscene] = useState(false);
   const [cutsceneReplayOnly, setCutsceneReplayOnly] = useState(false);
-  const [showTouchControls, setShowTouchControls] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const hasTouch =
-      'ontouchstart' in window ||
-      navigator.maxTouchPoints > 0 ||
-      Boolean(window.matchMedia?.('(pointer: coarse)').matches);
-    return hasTouch || window.innerWidth < 1024;
-  });
+  const [showTouchControls, setShowTouchControls] = useState<boolean>(true);
 
   const showBanner = useCallback((msg: string) => {
     setQuestBanner(msg);
@@ -264,6 +258,7 @@ export default function App() {
           }
         },
       });
+      setContextLost(false);
     } catch {
       setContextLost(true);
       return;
@@ -285,7 +280,7 @@ export default function App() {
       engine.dispose();
       engineRef.current = null;
     };
-  }, [handleQuestNodeCompleted, showBanner]);
+  }, [handleQuestNodeCompleted, showBanner, engineRetryKey]);
 
   useEffect(() => {
     engineRef.current?.setPhase(phase);
@@ -380,26 +375,56 @@ export default function App() {
     };
   }, []);
 
-  const inBossVictoryMusic =
-    bossState.active &&
-    bossState.stage === 'finisher_cutscene' &&
-    bossState.cutsceneTime >= 3.4 &&
-    (bossState.cutsceneTime < BOSS_CUTSCENE_TIMINGS.FINISHER_PRE_BACKSTORY_PAUSE_END ||
-      bossState.cutsceneTime >= BOSS_CUTSCENE_TIMINGS.FINISHER_POST_BACKSTORY_PAUSE_END);
-
-  const inBossLamentMusic =
-    bossState.active &&
-    (bossState.stage === 'memory_realm' ||
-      (bossState.stage === 'finisher_cutscene' &&
-        bossState.cutsceneTime >= BOSS_CUTSCENE_TIMINGS.FINISHER_PRE_BACKSTORY_PAUSE_END &&
-        bossState.cutsceneTime < BOSS_CUTSCENE_TIMINGS.FINISHER_POST_BACKSTORY_PAUSE_END));
-
   useEffect(() => {
+    if (!bossState.active) {
+      audioEngine.setCutsceneMusicLevel(1, 22000);
+    }
+
     let stage: MusicStage = 'plaza';
     if (phase === 'title') {
       stage = 'title';
     } else if (bossState.active) {
-      stage = inBossLamentMusic ? 'lament' : inBossVictoryMusic ? 'victory' : 'boss';
+      const ct = bossState.cutsceneTime;
+      if (bossState.stage === 'pre_cutscene' || bossState.stage === 'submerging') {
+        stage = 'boss_pre_panic';
+      } else if (bossState.stage === 'memory_realm') {
+        stage = 'memory_realm';
+      } else if (bossState.stage === 'defeat') {
+        stage = 'lament';
+      } else if (bossState.stage === 'refused_ascension') {
+        stage =
+          bossState.refusalSubPhase === 'refused_text' ||
+          bossState.refusalSubPhase === 'restitch' ||
+          bossState.refusalSubPhase === 'ascension'
+            ? 'boss_ascension'
+            : 'flashback';
+      } else if (
+        bossState.stage === 'ignition_stomp_cutscene' ||
+        bossState.stage === 'throw_climax'
+      ) {
+        stage = 'boss_ascension';
+      } else if (bossState.stage === 'finisher_cutscene') {
+        if (ct < BOSS_CUTSCENE_TIMINGS.FINISHER_DEATH_PAUSE_END) {
+          stage = 'boss_ascension';
+        } else if (ct < BOSS_CUTSCENE_TIMINGS.FINISHER_PRE_BACKSTORY_PAUSE_END) {
+          stage = 'victory';
+        } else if (ct < BOSS_CUTSCENE_TIMINGS.FINISHER_POST_BACKSTORY_PAUSE_END) {
+          stage = 'lament';
+        } else {
+          stage = 'victory';
+        }
+      } else if (
+        bossState.stage === 'combat' &&
+        (bossState.swordInfused || bossState.mapDestroyed)
+      ) {
+        stage = 'boss_ascension';
+      } else {
+        stage = 'boss';
+      }
+    } else if (cutsceneSubjectId !== null) {
+      stage = 'subject_cutscene';
+    } else if (activeSideQuestId !== null) {
+      stage = 'side_quest';
     } else if (telemetry.tutorialPlaying) {
       if (telemetry.tutorialPhase === 'omar_math' || telemetry.tutorialPhase === 'thank_omar') {
         stage = 'math';
@@ -409,18 +434,6 @@ export default function App() {
         stage = 'plaza';
       }
     } else if (
-      dialogueNpcId === 'french' ||
-      studioTab === 'french' ||
-      telemetry.currentRoom === 'french'
-    ) {
-      stage = 'french';
-    } else if (
-      dialogueNpcId === 'german' ||
-      studioTab === 'german' ||
-      telemetry.currentRoom === 'german'
-    ) {
-      stage = 'german';
-    } else if (
       dialogueNpcId === 'math' ||
       studioTab === 'math' ||
       telemetry.onMathBridge ||
@@ -429,17 +442,43 @@ export default function App() {
     ) {
       stage = 'math';
     } else if (
-      dialogueNpcId ||
-      studioTab ||
-      activeChallengeNode ||
-      topModal ||
-      telemetry.currentRoom === 'chemistry' ||
+      dialogueNpcId === 'english' ||
+      studioTab === 'english' ||
       telemetry.currentRoom === 'english' ||
-      telemetry.currentRoom === 'social_studies' ||
-      telemetry.currentRoom === 'hallway'
+      activeChallengeNode?.subjectId === 'english'
     ) {
-      stage = 'booth';
-    } else if (readySubjectCount > 0 && completedRelics.size >= readySubjectCount) {
+      stage = 'english';
+    } else if (
+      dialogueNpcId === 'chemistry' ||
+      studioTab === 'chemistry' ||
+      telemetry.currentRoom === 'chemistry' ||
+      activeChallengeNode?.subjectId === 'chemistry'
+    ) {
+      stage = 'chemistry';
+    } else if (
+      dialogueNpcId === 'french' ||
+      studioTab === 'french' ||
+      telemetry.currentRoom === 'french' ||
+      activeChallengeNode?.subjectId === 'french'
+    ) {
+      stage = 'french';
+    } else if (
+      dialogueNpcId === 'german' ||
+      studioTab === 'german' ||
+      telemetry.currentRoom === 'german' ||
+      activeChallengeNode?.subjectId === 'german'
+    ) {
+      stage = 'german';
+    } else if (
+      dialogueNpcId === 'social_studies' ||
+      studioTab === 'social_studies' ||
+      telemetry.currentRoom === 'social_studies' ||
+      activeChallengeNode?.subjectId === 'social_studies'
+    ) {
+      stage = 'social_studies';
+    } else if (telemetry.currentRoom === 'hallway' || studioTab === 'guide' || topModal !== null) {
+      stage = 'hallway';
+    } else if (bossState.bossDefeatedOnce) {
       stage = 'victory';
     } else {
       stage = 'plaza';
@@ -448,8 +487,14 @@ export default function App() {
   }, [
     phase,
     bossState.active,
-    inBossVictoryMusic,
-    inBossLamentMusic,
+    bossState.stage,
+    bossState.cutsceneTime,
+    bossState.refusalSubPhase,
+    bossState.swordInfused,
+    bossState.mapDestroyed,
+    bossState.bossDefeatedOnce,
+    cutsceneSubjectId,
+    activeSideQuestId,
     telemetry.tutorialPlaying,
     telemetry.tutorialPhase,
     telemetry.onMathBridge,
@@ -458,13 +503,15 @@ export default function App() {
     studioTab,
     activeChallengeNode,
     topModal,
-    completedRelics.size,
-    readySubjectCount,
   ]);
 
   const handleStart = useCallback(() => {
     audioEngine.unlockAndStartMusic();
     audioEngine.playUiClick();
+    if (!engineRef.current) {
+      setContextLost(false);
+      setEngineRetryKey((k) => k + 1);
+    }
     setPhase('playing');
   }, []);
 
@@ -567,22 +614,34 @@ export default function App() {
         }
       />
 
-      {contextLost && (
+      {contextLost && phase !== 'title' && (
         <div className="fixed inset-0 z-50 bg-[#090711]/95 flex flex-col items-center justify-center p-6 text-center gap-3">
           <CalaveraCrestIcon animated className="w-12 h-12 text-amber-400" />
           <h2 className="font-display text-2xl font-bold text-[#FAF5EE]">
             3D Graphics Context Restoring
           </h2>
           <p className="text-sm text-[#FAF5EE]/70 max-w-md">
-            Your browser paused WebGL rendering. Reload if the plaza does not resume automatically.
+            Your browser paused WebGL rendering. Tap Retry or reload the tab if the plaza does not resume automatically.
           </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="coco-cta px-5 py-2 rounded-none text-xs font-bold cursor-pointer"
-          >
-            Reload Plaza
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setContextLost(false);
+                setEngineRetryKey((k) => k + 1);
+              }}
+              className="coco-cta px-5 py-2 rounded-none text-xs font-bold cursor-pointer"
+            >
+              Retry 3D Plaza
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="coco-btn px-5 py-2 rounded-none text-xs font-bold cursor-pointer"
+            >
+              Reload Page
+            </button>
+          </div>
         </div>
       )}
 
@@ -686,9 +745,9 @@ export default function App() {
         )}
 
       {phase === 'paused' && (
-        <div className="fixed inset-0 z-30 bg-[#090612]/90 flex items-center justify-center p-4 sm:p-6">
-          <div className="coco-panel coco-ornate w-full max-w-md rounded-none overflow-hidden text-center">
-            <div className="p-5 sm:p-6 space-y-4">
+        <div className="fixed inset-0 z-30 bg-[#090612]/90 flex items-center justify-center p-2.5 sm:p-6">
+          <div className="coco-panel coco-ornate w-full max-w-md max-h-[92dvh] overflow-y-auto studio-scroll rounded-none text-center">
+            <div className="p-3.5 sm:p-6 space-y-3 sm:space-y-4">
               <div>
                 <CalaveraCrestIcon animated className="w-8 h-8 text-amber-300 mx-auto mb-1.5" />
                 <div className="text-[10px] font-mono-num uppercase tracking-[0.26em] text-amber-300">

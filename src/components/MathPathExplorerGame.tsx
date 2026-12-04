@@ -1398,7 +1398,7 @@ export const MathPathExplorerGame: React.FC<MathPathExplorerGameProps> = ({
 
           <button
             onClick={onClose}
-            title="Exit Math Map (Esc)"
+            title="Exit Math Map"
             className="coco-btn p-2 rounded-none text-rose-200 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
@@ -1490,7 +1490,7 @@ export const MathPathExplorerGame: React.FC<MathPathExplorerGameProps> = ({
                     setSolveError(null);
                   }}
                   className="coco-btn p-1.5 rounded-none text-[#FAF5EE] cursor-pointer shrink-0"
-                  title="Close (Esc)"
+                  title="Close"
                 >
                   <X className="w-4 h-4" />
                 </button>

@@ -444,7 +444,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
             </button>
             <button
               onClick={onClose}
-              title="Exit Scene (Esc)"
+              title="Exit Scene"
               className="coco-btn p-2 rounded-none text-rose-300 hover:text-rose-200 cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -521,7 +521,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
 
               <button
                 onClick={onClose}
-                title="Exit Scene (Esc)"
+                title="Exit Scene"
                 className="coco-btn p-2 rounded-none text-rose-300 hover:text-rose-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -870,7 +870,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            title="Close (Esc)"
+            title="Close"
             className="coco-btn p-1.5 rounded-none text-rose-300 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />

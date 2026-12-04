@@ -246,8 +246,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
 
         {/* Top-Right Coin Readout + Touch Pad Toggle + Pause */}
         <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-none coco-panel text-xs font-mono-num font-semibold text-amber-200 whitespace-nowrap shrink-0">
-            <MarigoldCoinIcon className="w-4 h-4" />
+          <div className="flex items-center gap-1 sm:gap-1.5 px-2 py-1 sm:px-3 sm:py-1.5 rounded-none coco-panel text-[10px] sm:text-xs font-mono-num font-semibold text-amber-200 whitespace-nowrap shrink-0">
+            <MarigoldCoinIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>{coins}</span>
           </div>
 
@@ -370,13 +370,13 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
 
           {/* Single-Row Fast-Travel Dock + Live District Header */}
           {!telemetry.autoTracing && (
-            <div className="pointer-events-auto hidden md:flex flex-col items-start max-w-full">
+            <div className="pointer-events-auto flex flex-col items-start max-w-full">
               <button
                 onClick={() => setDockCollapsed((c) => !c)}
-                className="coco-btn flex items-center gap-2 px-3 py-1 rounded-none border-b-0 text-[10.5px] font-mono-num tracking-wider text-amber-200/90 whitespace-nowrap shrink-0 cursor-pointer"
+                className="coco-btn flex items-center gap-1.5 sm:gap-2 px-2 py-0.5 sm:px-3 sm:py-1 rounded-none border-b-0 text-[9.5px] sm:text-[10.5px] font-mono-num tracking-wider text-amber-200/90 whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Compass className="w-3 h-3 text-amber-300" />
-                <span>{currentZone}</span>
+                <Compass className="w-3 h-3 text-amber-300 shrink-0" />
+                <span className="max-w-[96px] sm:max-w-none truncate">{currentZone}</span>
                 <span className="text-[#FAF5EE]/35" aria-hidden="true">
                   ·
                 </span>
@@ -384,9 +384,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
                   {dockCollapsed ? 'Travel' : 'Hide'}
                 </span>
                 {dockCollapsed ? (
-                  <ChevronUp className="w-3 h-3 text-amber-300" />
+                  <ChevronUp className="w-3 h-3 text-amber-300 shrink-0" />
                 ) : (
-                  <ChevronDown className="w-3 h-3 text-amber-300" />
+                  <ChevronDown className="w-3 h-3 text-amber-300 shrink-0" />
                 )}
               </button>
 

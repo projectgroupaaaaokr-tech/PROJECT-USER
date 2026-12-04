@@ -21,10 +21,10 @@ export const PetsShopModal: React.FC<PetsShopModalProps> = ({
   onClose,
 }) => {
   return (
-    <div className="fixed inset-0 z-40 bg-[#090612]/88 flex items-center justify-center p-3 sm:p-6">
-      <div className="coco-panel coco-ornate rounded-none w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-40 bg-[#090612]/88 flex items-center justify-center p-2 sm:p-6">
+      <div className="coco-panel coco-ornate rounded-none w-full max-w-4xl max-h-[92dvh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b-2 border-[#090612] bg-[#100920]">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3.5 py-3 sm:px-5 sm:py-4 border-b-2 border-[#090612] bg-[#100920]">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-amber-400 border-2 border-[#090612] flex items-center justify-center shrink-0">
               <ShoppingBag className="w-5 h-5 text-[#090612]" />
@@ -48,7 +48,7 @@ export const PetsShopModal: React.FC<PetsShopModalProps> = ({
             </div>
             <button
               onClick={onClose}
-              title="Close (Esc)"
+              title="Close"
               className="coco-btn p-2 rounded-none text-[#FAF5EE]/85 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -57,7 +57,7 @@ export const PetsShopModal: React.FC<PetsShopModalProps> = ({
         </div>
 
         {/* Lore Strip */}
-        <div className="px-5 py-2.5 bg-[#100920] border-b-2 border-[#090612] text-[11px] text-[#FAF5EE]/75 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-3.5 sm:px-5 py-2 bg-[#100920] border-b-2 border-[#090612] text-[11px] text-[#FAF5EE]/75 flex flex-wrap items-center justify-between gap-2">
           <span>
             Altar Spirit Companions · Guardians awakened by golden marigold offerings
           </span>
@@ -67,7 +67,7 @@ export const PetsShopModal: React.FC<PetsShopModalProps> = ({
         </div>
 
         {/* Pets Grid */}
-        <div className="p-5 overflow-y-auto studio-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="p-3.5 sm:p-5 overflow-y-auto studio-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {PETS_CATALOG.map((pet) => {
             const owned = ownedPets.has(pet.id);
             const equipped = equippedPet === pet.id;

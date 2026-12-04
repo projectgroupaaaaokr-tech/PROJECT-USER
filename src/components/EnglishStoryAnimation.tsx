@@ -1319,7 +1319,7 @@ export const EnglishStoryAnimation: React.FC<EnglishStoryAnimationProps> = ({
               audioEngine.stopSpeech();
               onClose();
             }}
-            title="Return to Plaza (Esc)"
+            title="Return to Plaza"
             className="coco-btn p-2 rounded-none bg-rose-950 text-rose-200 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />

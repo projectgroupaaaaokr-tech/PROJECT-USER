@@ -945,10 +945,10 @@ export const SubjectStudioModal: React.FC<SubjectStudioModalProps> = ({
     <div className="fixed inset-0 z-40 bg-[#0B0618]/88 flex items-center justify-center p-2 sm:p-4">
       <div
         className={`w-full ${
-          tab === 'chemistry' ? 'max-w-[96vw] h-[94vh]' : 'max-w-6xl max-h-[90vh]'
+          tab === 'chemistry' ? 'max-w-[98vw] sm:max-w-[96vw] h-[94dvh]' : 'max-w-6xl max-h-[92dvh]'
         } coco-panel coco-ornate rounded-none flex flex-col overflow-hidden`}
       >
-        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#100920] border-b-[3px] border-[#090612] overflow-x-auto">
+        <div className="flex items-center justify-between gap-2 sm:gap-3 px-2.5 py-2 sm:px-4 sm:py-3 bg-[#100920] border-b-[3px] border-[#090612] overflow-x-auto">
           <div className="flex items-center gap-1.5">
             {NPC_PROFILES.map((npc) => (
               <button
@@ -991,7 +991,7 @@ export const SubjectStudioModal: React.FC<SubjectStudioModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto studio-scroll flex-1">
+        <div className="p-3 sm:p-5 overflow-y-auto studio-scroll flex-1">
           {tab === 'math' && renderMathStudio()}
           {tab === 'chemistry' && renderChemistryStudio()}
           {tab === 'social_studies' && renderSocialStudiesStudio()}

@@ -34,10 +34,10 @@ export const QuestChallengeModal: React.FC<QuestChallengeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#090612]/88 flex items-center justify-center p-4">
-      <div className="coco-panel coco-ornate w-full max-w-xl rounded-none overflow-hidden">
+    <div className="fixed inset-0 z-40 bg-[#090612]/88 flex items-center justify-center p-2.5 sm:p-4">
+      <div className="coco-panel coco-ornate w-full max-w-xl max-h-[92dvh] flex flex-col rounded-none overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 bg-[#120B24] border-b-[3px] border-[#090612]">
+        <div className="flex items-center justify-between px-3.5 py-3 sm:px-5 sm:py-3.5 bg-[#120B24] border-b-[3px] border-[#090612] shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-none flex items-center justify-center border-2 border-[#090612] bg-[#2B2144]">
               <SubjectIcon id={node.subjectId} className="w-5 h-5" />
@@ -52,7 +52,7 @@ export const QuestChallengeModal: React.FC<QuestChallengeModalProps> = ({
 
           <button
             onClick={onClose}
-            title="Close Challenge (Esc)"
+            title="Close Challenge"
             className="coco-btn p-2 rounded-none text-[#FAF5EE]/85 hover:text-white cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -60,7 +60,7 @@ export const QuestChallengeModal: React.FC<QuestChallengeModalProps> = ({
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4">
+        <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-4 overflow-y-auto studio-scroll">
           <div className="text-xs font-mono-num text-amber-300 font-semibold">{node.hint}</div>
 
           <p className="text-sm sm:text-base font-semibold text-[#FAF5EE] bg-[#120B24] border-2 border-[#090612] rounded-none p-4 leading-relaxed">

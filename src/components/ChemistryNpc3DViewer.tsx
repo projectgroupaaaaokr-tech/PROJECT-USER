@@ -6,6 +6,7 @@ import {
   createRobloxAvatar,
   orientRigBillboardToCamera,
 } from '../engine/characterRig';
+import { createSafeWebGLRenderer } from '../utils/webglSafe';
 
 interface ChemistryNpc3DViewerProps {
   activeNpc: 'chem_adam' | 'chem_ali';
@@ -30,21 +31,14 @@ export const ChemistryNpc3DViewer: React.FC<ChemistryNpc3DViewerProps> = ({
     const container = mountRef.current;
     if (!container) return;
 
-    let renderer: THREE.WebGLRenderer | null = null;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
-    }
+    const safe = createSafeWebGLRenderer({ alpha: true, antialias: true });
+    if (!safe) return;
+    const renderer = safe.renderer;
 
     const width = Math.max(136, container.clientWidth || 168);
     const height = Math.max(164, container.clientHeight || 196);
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(safe.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.style.width = '100%';

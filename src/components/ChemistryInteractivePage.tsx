@@ -620,7 +620,7 @@ export const ChemistryInteractivePage: React.FC<ChemistryInteractivePageProps> =
                 audioEngine.stopSpeech();
                 onClose();
               }}
-              title="Close (Esc)"
+              title="Close"
               className="coco-btn p-1.5 rounded-none text-[#FAF5EE]/90 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
