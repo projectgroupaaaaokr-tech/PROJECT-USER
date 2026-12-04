@@ -1,0 +1,6 @@
+{
+  "name": "Pueblo de los Muertos: La Ruta de Don Cempa",
+  "description": "3D open-world Day of the Dead integrated project game featuring Don Cempa, Roblox-style group member NPCs, a walkable 3D math sky-bridge, branching voice dialogue, and complete multi-subject deliverables.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
