@@ -188,6 +188,7 @@ export class GameEngine {
   private completedSideQuestIds = new Set<SideQuestId>();
   private preBossRoofSmashed = false;
   private preBossGroundStomped = false;
+  private baseFov = 34;
 
   // Boss Fight State
   private bossStage: BossStage = 'idle';
@@ -287,20 +288,32 @@ export class GameEngine {
     this.container = container;
     this.callbacks = callbacks;
 
+    let renderer: THREE.WebGLRenderer | null = null;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      renderer = new THREE.WebGLRenderer({
+        antialias: false,
+        powerPreference: 'default',
+      });
+    }
+    this.renderer = renderer;
+
     this.isSoftwareGl = (() => {
-      const gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) return true;
-      const ext = gl.getExtension('WEBGL_debug_renderer_info');
-      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-      const gpu = String(gl.getParameter(param));
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
-      return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      try {
+        const gl = this.renderer.getContext();
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+        const gpu = String(gl.getParameter(param));
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch {
+        return false;
+      }
     })();
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.12;
@@ -319,8 +332,10 @@ export class GameEngine {
 
     const aspect =
       (container.clientWidth || window.innerWidth) /
-      (container.clientHeight || window.innerHeight);
+      Math.max(1, container.clientHeight || window.innerHeight);
     this.camera = new THREE.PerspectiveCamera(34, aspect, 0.1, 600);
+    this.camera.fov = this.getResponsiveFov(34);
+    this.camera.updateProjectionMatrix();
     this.camera.position.set(0, 12, 24);
 
     this.hemiLight = new THREE.HemisphereLight(0xfef9c3, 0x3f2c5c, 1.68);
@@ -625,10 +640,25 @@ export class GameEngine {
     }
   };
 
+  private getResponsiveFov(baseFov: number): number {
+    const aspect = Math.max(0.42, this.camera?.aspect || 1);
+    if (aspect >= 1.0) return baseFov;
+    const targetHorizRad = THREE.MathUtils.degToRad(Math.max(54, baseFov * 1.48));
+    const vFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(targetHorizRad * 0.5) / aspect));
+    return THREE.MathUtils.clamp(vFov, baseFov, 70);
+  }
+
+  private setBaseFov(baseFov: number) {
+    this.baseFov = baseFov;
+    this.camera.fov = this.getResponsiveFov(baseFov);
+    this.camera.updateProjectionMatrix();
+  }
+
   private applyRendererResolution() {
     const w = this.container.clientWidth || window.innerWidth;
-    const h = this.container.clientHeight || window.innerHeight;
+    const h = Math.max(1, this.container.clientHeight || window.innerHeight);
     this.camera.aspect = w / h;
+    this.camera.fov = this.getResponsiveFov(this.baseFov);
     this.camera.updateProjectionMatrix();
     const dom = this.renderer.domElement;
     if (this.pixelBossMode) {
@@ -1361,8 +1391,7 @@ export class GameEngine {
     this.playerYaw = Math.PI;
     this.playerRig.root.position.copy(this.playerPos);
     this.playerRig.root.rotation.y = this.playerYaw;
-    this.camera.fov = 52;
-    this.camera.updateProjectionMatrix();
+    this.setBaseFov(52);
     this.camYaw = 0;
     this.camPitch = 0.25;
     this.camDist = 14.5;
@@ -1920,8 +1949,7 @@ export class GameEngine {
     this.playerPos.set(0, 0, 14);
     this.playerVel.set(0, 0, 0);
     this.playerYaw = Math.PI;
-    this.camera.fov = 34;
-    this.camera.updateProjectionMatrix();
+    this.setBaseFov(34);
     this.camYaw = 0;
     this.camPitch = 0.48;
     this.camDist = 16.5;
@@ -5817,7 +5845,8 @@ export class GameEngine {
       return;
     }
 
-    const effDist = this.shiftLock ? Math.min(this.camDist, 9.5) : this.camDist;
+    const portraitScale = this.camera.aspect < 0.85 ? 1.14 : 1.0;
+    const effDist = (this.shiftLock ? Math.min(this.camDist, 9.5) : this.camDist) * portraitScale;
     const horizDist = Math.cos(this.camPitch) * effDist;
     const vertDist = Math.sin(this.camPitch) * effDist;
     const shoulderOffset = this.shiftLock ? 1.65 : 0;

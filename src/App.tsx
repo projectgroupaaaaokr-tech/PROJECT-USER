@@ -212,56 +212,62 @@ export default function App() {
     const mount = canvasMountRef.current;
     if (!mount) return;
 
-    const engine = new GameEngine(mount, {
-      onTelemetry: (snap) => setTelemetry(snap),
-      onMarigoldPickup: () => {
-        setCoins((c) => c + 15);
-      },
-      onInteractNpc: (npcId) => {
-        setDialogueNpcId(npcId);
-        engine.setActiveDialogueNpc(npcId);
-      },
-      onInteractSideQuest: (sqId) => {
-        audioEngine.playUiClick();
-        setActiveSideQuestId(sqId);
-      },
-      onDoorLocked: () => {
-        showBanner('Classroom Locked · Challenge and defeat your current Period teacher first!');
-      },
-      onOpenQuestChallenge: (node) => {
-        setActiveChallengeNode(node);
-      },
-      onQuestNodeCompleted: handleQuestNodeCompleted,
-      onTutorialComplete: () => {
-        showBanner('Don Cempa enters Pueblo de los Muertos!');
-      },
-      onEnterBossFight: () => {
-        if (!allSubjectsCompletedRef.current) {
-          showBanner(`Complete all ${readySubjectCount} subjects first before facing El Rey Calavera!`);
-          return;
-        }
-        audioEngine.playBossRoar();
-        setDialogueNpcId(null);
-        setStudioTab(null);
-        setTopModal(null);
-        setActiveChallengeNode(null);
-        setActiveSideQuestId(null);
-        engine.startBossFight();
-      },
-      onBossStateChange: (snap) => {
-        setBossState(snap);
-      },
-      onBossVictoryComplete: () => {
-        audioEngine.playVictoryAltar();
-        if (!bossDefeatedOnceRef.current) {
-          bossDefeatedOnceRef.current = true;
-          setCoins((c) => c + 300);
-          showBanner('El Rey Calavera Vanquished! The Six Seals Shine! (+300 Coins)');
-        } else {
-          showBanner('Dawn breaks once more above the Volcanic Caldera!');
-        }
-      },
-    });
+    let engine: GameEngine;
+    try {
+      engine = new GameEngine(mount, {
+        onTelemetry: (snap) => setTelemetry(snap),
+        onMarigoldPickup: () => {
+          setCoins((c) => c + 15);
+        },
+        onInteractNpc: (npcId) => {
+          setDialogueNpcId(npcId);
+          engine.setActiveDialogueNpc(npcId);
+        },
+        onInteractSideQuest: (sqId) => {
+          audioEngine.playUiClick();
+          setActiveSideQuestId(sqId);
+        },
+        onDoorLocked: () => {
+          showBanner('Classroom Locked · Challenge and defeat your current Period teacher first!');
+        },
+        onOpenQuestChallenge: (node) => {
+          setActiveChallengeNode(node);
+        },
+        onQuestNodeCompleted: handleQuestNodeCompleted,
+        onTutorialComplete: () => {
+          showBanner('Don Cempa enters Pueblo de los Muertos!');
+        },
+        onEnterBossFight: () => {
+          if (!allSubjectsCompletedRef.current) {
+            showBanner(`Complete all ${readySubjectCount} subjects first before facing El Rey Calavera!`);
+            return;
+          }
+          audioEngine.playBossRoar();
+          setDialogueNpcId(null);
+          setStudioTab(null);
+          setTopModal(null);
+          setActiveChallengeNode(null);
+          setActiveSideQuestId(null);
+          engine.startBossFight();
+        },
+        onBossStateChange: (snap) => {
+          setBossState(snap);
+        },
+        onBossVictoryComplete: () => {
+          audioEngine.playVictoryAltar();
+          if (!bossDefeatedOnceRef.current) {
+            bossDefeatedOnceRef.current = true;
+            setCoins((c) => c + 300);
+            showBanner('El Rey Calavera Vanquished! The Six Seals Shine! (+300 Coins)');
+          } else {
+            showBanner('Dawn breaks once more above the Volcanic Caldera!');
+          }
+        },
+      });
+    } catch {
+      setContextLost(true);
+      return;
+    }
     engineRef.current = engine;
 
     const canvas = mount.querySelector('canvas');
@@ -551,7 +557,7 @@ export default function App() {
   const activeNpc = dialogueNpcId ? NPC_PROFILES.find((n) => n.id === dialogueNpcId) ?? null : null;
 
   return (
-    <div className="relative w-screen h-screen overflow-hidden bg-[#090711]">
+    <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#090711]">
       <div
         ref={canvasMountRef}
         className={
@@ -562,14 +568,21 @@ export default function App() {
       />
 
       {contextLost && (
-        <div className="fixed inset-0 z-50 bg-[#090711]/95 flex flex-col items-center justify-center p-6 text-center">
-          <CalaveraCrestIcon animated className="w-12 h-12 text-amber-400 mb-3" />
-          <h2 className="font-display text-2xl font-bold text-[#FAF5EE] mb-2">
+        <div className="fixed inset-0 z-50 bg-[#090711]/95 flex flex-col items-center justify-center p-6 text-center gap-3">
+          <CalaveraCrestIcon animated className="w-12 h-12 text-amber-400" />
+          <h2 className="font-display text-2xl font-bold text-[#FAF5EE]">
             3D Graphics Context Restoring
           </h2>
           <p className="text-sm text-[#FAF5EE]/70 max-w-md">
             Your browser paused WebGL rendering. Reload if the plaza does not resume automatically.
           </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="coco-cta px-5 py-2 rounded-none text-xs font-bold cursor-pointer"
+          >
+            Reload Plaza
+          </button>
         </div>
       )}
 

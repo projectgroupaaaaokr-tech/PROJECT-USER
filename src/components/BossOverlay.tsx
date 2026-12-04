@@ -607,7 +607,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
     };
 
     return (
-      <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+      <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-6">
         <div className="relative z-10 flex justify-end items-start">
           <button
             onClick={() => {
@@ -615,7 +615,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
               audioEngine.playBossRoar();
               onStartCombat();
             }}
-            className="pointer-events-auto coco-cta px-3.5 py-1.5 rounded-none font-pixel text-[9px] whitespace-nowrap shrink-0 cursor-pointer"
+            className="pointer-events-auto coco-cta px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-none font-pixel text-[8px] sm:text-[9px] whitespace-nowrap shrink-0 cursor-pointer"
           >
             &gt; BATTLE!
           </button>
@@ -842,20 +842,20 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
     const result = bossState.throwClimaxResult;
 
     return (
-      <div className="fixed inset-0 z-30 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+      <div className="fixed inset-0 z-30 pointer-events-none flex flex-col justify-between p-2.5 sm:p-6">
         <div className="flex justify-center">
-          <div className="coco-panel coco-ornate rounded-none px-5 py-3 text-center">
-            <div className="font-pixel text-[10px] text-[#FEF08A]">
+          <div className="coco-panel coco-ornate rounded-none px-3 py-2 sm:px-5 sm:py-3 text-center">
+            <div className="font-pixel text-[8.5px] sm:text-[10px] text-[#FEF08A]">
               ECLIPSE CLIMAX · CHANNEL ALL SIX SUBJECTS
             </div>
-            <div className="font-pixel-body text-xl text-white mt-1">
+            <div className="font-pixel-body text-base sm:text-xl text-white mt-0.5 sm:mt-1 leading-tight">
               UNLEASH THE LIVING OFRENDA TO PIERCE EL REY CALAVERA
             </div>
           </div>
         </div>
 
-        <div className="pointer-events-auto mx-auto w-full max-w-2xl coco-panel coco-ornate rounded-none p-4 sm:p-5 space-y-3.5">
-          <div className="flex items-center justify-between font-pixel text-[10px] text-[#FAF5EE]">
+        <div className="pointer-events-auto mx-auto w-full max-w-2xl coco-panel coco-ornate rounded-none p-3 sm:p-5 space-y-2.5 sm:space-y-3.5">
+          <div className="flex items-center justify-between font-pixel text-[8.5px] sm:text-[10px] text-[#FAF5EE]">
             <span>SIX-SEAL RESONANCE</span>
             <span className="font-mono-num font-black text-amber-300">
               {liveStars}/5 ★ {bossState.throwAttempts > 0 ? `· SURGE #${bossState.throwAttempts}` : ''}
@@ -863,7 +863,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
           </div>
 
           {/* 5-Star Segmented Timing Multiplier Bar */}
-          <div className="relative h-12 w-full border-[3px] border-[#090612] bg-[#090612] flex overflow-hidden">
+          <div className="relative h-9 sm:h-12 w-full border-[3px] border-[#090612] bg-[#090612] flex overflow-hidden">
             <div className="w-[9%] h-full bg-[#475569] flex items-center justify-center font-pixel text-[8px] text-white border-r border-[#090612]">
               1★
             </div>
@@ -900,7 +900,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
 
           {result && (
             <div
-              className={`px-3 py-2 border-2 border-[#090612] font-pixel text-[10px] text-center ${
+              className={`px-2.5 py-1.5 sm:px-3 sm:py-2 border-2 border-[#090612] font-pixel text-[8.5px] sm:text-[10px] text-center ${
                 result.success ? 'bg-emerald-950 text-emerald-200' : 'bg-rose-950 text-rose-200'
               }`}
             >
@@ -908,14 +908,14 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono-num text-xs font-bold text-amber-200/85">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
+            <span className="font-mono-num text-[11px] sm:text-xs font-bold text-amber-200/85 text-center sm:text-left">
               Strike true at the golden heart of the eclipse
             </span>
             <button
               onClick={handleLockThrowTiming}
               disabled={throwLocked}
-              className="coco-cta px-6 py-3 rounded-none font-pixel text-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="coco-cta w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 rounded-none font-pixel text-[10px] sm:text-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               UNLEASH REMEMBRANCE!
             </button>
@@ -1013,31 +1013,31 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
     const totalPetals = mr?.totalPetals ?? 12;
 
     return (
-      <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+      <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-1.5 sm:p-4">
         {/* TOP COMPACT BAR */}
-        <div className="relative z-10 flex items-start justify-between gap-2">
-          <div className="pointer-events-auto coco-panel rounded-none px-3 py-1.5 space-y-0.5">
-            <div className="font-pixel text-[8.5px] sm:text-[9px] text-violet-200 tracking-wide">
+        <div className="relative z-10 flex items-start justify-between gap-1.5 sm:gap-2">
+          <div className="pointer-events-auto coco-panel rounded-none px-2 py-1 sm:px-3 sm:py-1.5 space-y-0.5 min-w-0">
+            <div className="font-pixel text-[7.5px] sm:text-[9px] text-violet-200 tracking-wide truncate">
               EL CAMINO DEL OLVIDO
             </div>
-            <div className="flex items-center gap-3 font-mono-num text-[11px] font-bold">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono-num text-[9.5px] sm:text-[11px] font-bold">
               <span className={mr?.readyForSummit ? 'text-amber-300' : 'text-amber-200/90'}>
                 MEMORIES: {kindled}/{totalMem}
               </span>
               <span className="text-amber-400/90">PETALS: {petals}/{totalPetals}</span>
               {mr?.readyForSummit && (
                 <span className="text-emerald-300 animate-pulse">
-                  CLIMB TO SUMMIT SHRINE ↑
+                  SUMMIT ↑
                 </span>
               )}
             </div>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-1.5">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button
               onClick={onToggleTouchControls}
               title="Toggle On-Screen Arrows"
-              className={`coco-btn flex items-center gap-1 px-2 py-1 rounded-none font-pixel text-[8px] whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`coco-btn flex items-center gap-1 px-1.5 py-1 sm:px-2 sm:py-1 rounded-none font-pixel text-[7.5px] sm:text-[8px] whitespace-nowrap shrink-0 cursor-pointer ${
                 showTouchControls ? 'text-amber-300' : 'text-slate-300'
               }`}
             >
@@ -1046,43 +1046,44 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
             </button>
             <button
               onClick={onSkipCutscene}
-              className="gba-btn flex items-center gap-1 px-3 py-1.5 bg-[#120B24]/88 text-amber-200 font-pixel text-[8.5px] cursor-pointer"
+              className="gba-btn flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 bg-[#120B24]/88 text-amber-200 font-pixel text-[7.5px] sm:text-[8.5px] cursor-pointer whitespace-nowrap"
             >
-              <span>TO BACKSTORY</span>
+              <span className="sm:hidden">SKIP</span>
+              <span className="hidden sm:inline">TO BACKSTORY</span>
               <FastForward className="w-3 h-3" />
             </button>
           </div>
         </div>
 
         {/* BOTTOM: LIVE STORY WHISPER CAPTION + MOBILE TOUCH CONTROLS */}
-        <div className="relative z-10 flex flex-col gap-2">
+        <div className="relative z-10 flex flex-col gap-1.5 sm:gap-2">
           {(mr?.nearbyActionLabel || mr?.activeCaptionText) && (
-            <div className="mx-auto max-w-xl w-full flex flex-col items-center gap-1.5">
+            <div className="mx-auto max-w-xl w-full flex flex-col items-center gap-1">
               {mr?.nearbyActionLabel &&
                 (mr.nearbyActionLabel.startsWith('[E]') ? (
                   <button
                     type="button"
                     onClick={onMemoryAction}
-                    className="pointer-events-auto coco-cta px-4 py-1.5 rounded-none font-pixel text-[9px] cursor-pointer"
+                    className="pointer-events-auto coco-cta px-3 py-1 sm:px-4 sm:py-1.5 rounded-none font-pixel text-[8px] sm:text-[9px] cursor-pointer"
                   >
                     {mr.nearbyActionLabel}
                   </button>
                 ) : (
-                  <div className="px-3.5 py-1.5 bg-[#120B24]/92 border-2 border-amber-400/70 font-pixel text-[8.5px] text-amber-200">
+                  <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 bg-[#120B24]/92 border-2 border-amber-400/70 font-pixel text-[7.5px] sm:text-[8.5px] text-amber-200">
                     {mr.nearbyActionLabel}
                   </div>
                 ))}
               {mr?.activeCaptionText && (
                 <div
-                  className="w-full px-3.5 py-2 bg-[#0B0716]/88 border-2 text-center"
+                  className="w-full px-2.5 py-1.5 sm:px-3.5 sm:py-2 bg-[#0B0716]/88 border-2 text-center"
                   style={{ borderColor: mr.activeCaptionColor ?? '#A78BFA' }}
                 >
                   {mr.activeCaptionTitle && (
-                    <div className="font-pixel text-[8px] text-amber-300 mb-0.5">
+                    <div className="font-pixel text-[7px] sm:text-[8px] text-amber-300 mb-0.5">
                       {mr.activeCaptionTitle}
                     </div>
                   )}
-                  <p className="font-pixel-body text-base sm:text-lg text-[#FAF5EE] leading-snug">
+                  <p className="font-pixel-body text-sm sm:text-lg text-[#FAF5EE] leading-snug">
                     {mr.activeCaptionText}
                   </p>
                 </div>
@@ -1093,7 +1094,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
           {showTouchControls && (
             <div className="flex items-end justify-between gap-2">
               <MobileArrowPad onMove={onTouchMove} size="compact" />
-              <div className="pointer-events-auto coco-panel rounded-none p-1 flex gap-1.5 touch-none select-none">
+              <div className="pointer-events-auto coco-panel rounded-none p-0.5 sm:p-1 flex gap-1 sm:gap-1.5 touch-none select-none">
                 {mr?.nearbyActionLabel?.startsWith('[E]') && (
                   <button
                     type="button"
@@ -1102,7 +1103,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                       e.preventDefault();
                       onMemoryAction?.();
                     }}
-                    className="coco-cta px-3 py-2 rounded-none font-pixel text-[8.5px] cursor-pointer"
+                    className="coco-cta px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-none font-pixel text-[7.5px] sm:text-[8.5px] cursor-pointer"
                   >
                     KINDLE
                   </button>
@@ -1114,7 +1115,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                     e.preventDefault();
                     onJump();
                   }}
-                  className="coco-btn px-3.5 py-2 rounded-none text-emerald-200 font-pixel text-[8.5px] cursor-pointer"
+                  className="coco-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-none text-emerald-200 font-pixel text-[7.5px] sm:text-[8.5px] cursor-pointer"
                 >
                   JUMP
                 </button>
@@ -1168,11 +1169,11 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
     playerPct > 50 ? '#16A34A' : playerPct > 22 ? '#EAB308' : '#DC2626';
 
   return (
-    <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-2.5 sm:p-3">
+    <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-1.5 sm:p-3">
       {/* Pixelated Red Hurt / Molten Lava Vignette */}
       {(bossState.playerHurtFlash > 0 || bossState.onLavaHazard) && (
         <div
-          className={`fixed inset-0 pointer-events-none border-[8px] ${
+          className={`fixed inset-0 pointer-events-none border-[6px] sm:border-[8px] ${
             bossState.onLavaHazard
               ? 'border-orange-500/90 bg-orange-600/20'
               : 'border-red-600/85 bg-red-600/18'
@@ -1193,21 +1194,21 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
       )}
 
       {/* TOP ROW: Slim Boss Bar + Compact Utility Buttons */}
-      <div className="relative z-10 flex items-start justify-between gap-2">
-        <div className="pointer-events-auto w-full max-w-[270px] coco-panel rounded-none px-2.5 py-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-pixel text-[9px] text-[#FAF5EE] truncate">
+      <div className="relative z-10 flex items-start justify-between gap-1.5 sm:gap-2">
+        <div className="pointer-events-auto w-full max-w-[158px] sm:max-w-[270px] coco-panel rounded-none px-2 py-1 sm:px-2.5 sm:py-1.5">
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+            <span className="font-pixel text-[7.5px] sm:text-[9px] text-[#FAF5EE] truncate">
               EL REY CALAVERA
             </span>
-            <span className="font-mono-num text-[10px] font-bold text-amber-200 shrink-0">
+            <span className="font-mono-num text-[9px] sm:text-[10px] font-bold text-amber-200 shrink-0">
               {bossState.bossSeatedOnThrone
                 ? `${armyRemaining}/${bossState.armyTotal}`
                 : `${bossState.bossHp}/${bossState.bossMaxHp}`}
             </span>
           </div>
 
-          <div className="mt-1 flex items-center gap-1.5 bg-[#090612] border border-[#090612] px-1 py-0.5">
-            <div className="flex-1 h-2 bg-[#120B24] overflow-hidden">
+          <div className="mt-0.5 sm:mt-1 flex items-center gap-1.5 bg-[#090612] border border-[#090612] px-1 py-0.5">
+            <div className="flex-1 h-1.5 sm:h-2 bg-[#120B24] overflow-hidden">
               <div
                 className="h-full transition-all duration-100"
                 style={{ width: `${bossPct}%`, backgroundColor: bossBarColor }}
@@ -1217,24 +1218,24 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
         </div>
 
         {/* Transient Center Alert Only */}
-        <div className="mx-auto flex flex-col items-center gap-1">
+        <div className="mx-auto flex flex-col items-center gap-1 min-w-0">
           {bossState.statusHint && (
-            <div className="coco-panel rounded-none px-3 py-1 font-pixel text-[8px] sm:text-[9px] text-[#FEF08A]">
+            <div className="coco-panel rounded-none px-2 py-0.5 sm:px-3 sm:py-1 font-pixel text-[7px] sm:text-[9px] text-[#FEF08A] text-center">
               {bossState.statusHint}
             </div>
           )}
           {bossState.lastHitText && (
-            <div className="px-2.5 py-0.5 bg-[#DC2626] border border-[#090612] font-pixel text-[9px] text-[#FEF08A]">
+            <div className="px-2 py-0.5 sm:px-2.5 bg-[#DC2626] border border-[#090612] font-pixel text-[7.5px] sm:text-[9px] text-[#FEF08A]">
               {bossState.lastHitText}
             </div>
           )}
         </div>
 
-        <div className="pointer-events-auto flex items-center gap-1.5 ml-auto">
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 ml-auto shrink-0">
           <button
             onClick={onToggleTouchControls}
             title={showTouchControls ? 'Hide On-Screen Arrows' : 'Show On-Screen Arrows'}
-            className={`flex items-center gap-1 px-2 py-1 rounded-none font-pixel text-[8px] whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-none font-pixel text-[7.5px] sm:text-[8px] whitespace-nowrap shrink-0 cursor-pointer ${
               showTouchControls ? 'coco-cta' : 'coco-btn'
             }`}
           >
@@ -1244,7 +1245,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
           <button
             onClick={onToggleShiftLock}
             title="Toggle Lock"
-            className={`flex items-center gap-1 px-2 py-1 rounded-none font-pixel text-[8px] whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-none font-pixel text-[7.5px] sm:text-[8px] whitespace-nowrap shrink-0 cursor-pointer ${
               bossState.shiftLock ? 'coco-cta' : 'coco-btn'
             }`}
           >
@@ -1255,7 +1256,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
           <button
             onClick={onExit}
             title="Retreat to Pueblo"
-            className="coco-btn flex items-center gap-1 px-2 py-1 rounded-none font-pixel text-[8px] text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
+            className="coco-btn flex items-center gap-1 px-1.5 py-1 sm:px-2 rounded-none font-pixel text-[7.5px] sm:text-[8px] text-rose-300 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <LogOut className="w-3 h-3" />
           </button>
@@ -1263,25 +1264,27 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
       </div>
 
       {/* BOTTOM ROW: Mobile In-Screen Arrows + Slim Player HP + Mobile Combat Buttons */}
-      <div className="relative z-10 flex items-end justify-between gap-2">
+      <div className="relative z-10 flex items-end justify-between gap-1.5 sm:gap-2">
         {showTouchControls ? (
           <MobileArrowPad onMove={onTouchMove} size="compact" />
         ) : (
           <div />
         )}
 
-        {/* Right: Slim Player HP Card + Touch Action Deck */}
-        <div className="pointer-events-auto flex items-end gap-2 ml-auto">
-          <div className="w-[180px] coco-panel rounded-none px-2.5 py-1.5">
-            <div className="flex items-center justify-between">
-              <span className="font-pixel text-[8.5px] text-[#FAF5EE]">DON CEMPA</span>
-              <span className="font-mono-num text-[10px] font-bold text-amber-200">
+        {/* Right: Slim Player HP Card + Touch Action Deck (stacked on mobile so nothing overflows) */}
+        <div className="pointer-events-auto flex flex-col-reverse sm:flex-row items-end gap-1.5 sm:gap-2 ml-auto">
+          <div className="w-[132px] sm:w-[180px] coco-panel rounded-none px-2 py-1 sm:px-2.5 sm:py-1.5">
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-pixel text-[7.5px] sm:text-[8.5px] text-[#FAF5EE] truncate">
+                DON CEMPA
+              </span>
+              <span className="font-mono-num text-[9px] sm:text-[10px] font-bold text-amber-200 shrink-0">
                 {bossState.playerHp}/{bossState.playerMaxHp}
               </span>
             </div>
 
-            <div className="mt-1 flex items-center gap-1 bg-[#090612] border border-[#090612] px-1 py-0.5">
-              <div className="flex-1 h-2 bg-[#120B24]">
+            <div className="mt-0.5 sm:mt-1 flex items-center gap-1 bg-[#090612] border border-[#090612] px-1 py-0.5">
+              <div className="flex-1 h-1.5 sm:h-2 bg-[#120B24]">
                 <div
                   className="h-full transition-all duration-100"
                   style={{ width: `${playerPct}%`, backgroundColor: playerBarColor }}
@@ -1290,14 +1293,14 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
             </div>
 
             {bossState.styleCombo > 0 && (
-              <div className="mt-1 font-pixel text-[8px] text-amber-300">
+              <div className="mt-0.5 sm:mt-1 font-pixel text-[7px] sm:text-[8px] text-amber-300">
                 CHAIN x{bossState.styleCombo}
               </div>
             )}
           </div>
 
           {showTouchControls && (
-            <div className="coco-panel rounded-none p-1 grid grid-cols-2 gap-1 touch-none select-none">
+            <div className="coco-panel rounded-none p-0.5 sm:p-1 grid grid-cols-2 gap-0.5 sm:gap-1 touch-none select-none">
               <button
                 type="button"
                 onPointerDown={(e) => {
@@ -1305,11 +1308,11 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                   e.preventDefault();
                   onSwingSword();
                 }}
-                className={`flex items-center gap-1 px-2.5 py-2 rounded-none font-pixel text-[8px] cursor-pointer ${
+                className={`flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none font-pixel text-[7px] sm:text-[8px] cursor-pointer ${
                   bossState.swordInfused ? 'coco-cta' : 'coco-btn text-amber-300'
                 }`}
               >
-                <Swords className="w-3 h-3" />
+                <Swords className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                 <span>HIT</span>
               </button>
 
@@ -1321,9 +1324,9 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                   onDash();
                 }}
                 disabled={bossState.dashCooldownRatio > 0.05}
-                className="coco-btn flex items-center gap-1 px-2.5 py-2 rounded-none font-pixel text-[8px] text-sky-200 disabled:opacity-45"
+                className="coco-btn flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none font-pixel text-[7px] sm:text-[8px] text-sky-200 disabled:opacity-45"
               >
-                <Wind className="w-3 h-3" />
+                <Wind className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                 <span>DASH</span>
               </button>
 
@@ -1335,9 +1338,9 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                   onJump();
                   onSwingSword();
                 }}
-                className="coco-btn flex items-center gap-1 px-2.5 py-2 rounded-none text-orange-300 font-pixel text-[8px]"
+                className="coco-btn flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none text-orange-300 font-pixel text-[7px] sm:text-[8px]"
               >
-                <Flame className="w-3 h-3" />
+                <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
                 <span>AIR</span>
               </button>
 
@@ -1348,7 +1351,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                   e.preventDefault();
                   onJump();
                 }}
-                className="coco-btn flex items-center justify-center px-2.5 py-2 rounded-none text-emerald-200 font-pixel text-[8px]"
+                className="coco-btn flex items-center justify-center px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none text-emerald-200 font-pixel text-[7px] sm:text-[8px]"
               >
                 <span>JUMP</span>
               </button>

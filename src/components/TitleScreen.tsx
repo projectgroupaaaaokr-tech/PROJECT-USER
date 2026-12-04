@@ -75,7 +75,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-20 flex flex-col justify-between overflow-hidden select-none"
+      className="fixed inset-0 z-20 flex flex-col justify-between overflow-y-auto overflow-x-hidden select-none"
       style={{
         background: 'linear-gradient(180deg, #0D071D 0%, #191034 52%, #110A24 100%)',
       }}
@@ -98,40 +98,40 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Top Row: Calavera Crest & Codex */}
-      <div className="relative z-10 flex items-center justify-between px-5 sm:px-9 pt-5 sm:pt-7">
-        <div className="flex items-center gap-2.5 text-xs font-mono-num tracking-[0.18em] text-[#FAF5EE]/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]">
-          <CalaveraCrestIcon animated className="w-6 h-6 text-amber-300 shrink-0" />
-          <MarigoldIcon animated className="w-5 h-5 shrink-0" />
-          <span>La Noche de los Seis Sellos</span>
+      <div className="relative z-10 flex items-center justify-between gap-2 px-3 sm:px-9 pt-3 sm:pt-7">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-xs font-mono-num tracking-[0.12em] sm:tracking-[0.18em] text-[#FAF5EE]/90 drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)] min-w-0">
+          <CalaveraCrestIcon animated className="w-5 h-5 sm:w-6 sm:h-6 text-amber-300 shrink-0" />
+          <MarigoldIcon animated className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+          <span className="truncate">La Noche de los Seis Sellos</span>
         </div>
 
         <button
           disabled={isEntering}
           onClick={onOpenGuide}
-          className="coco-btn flex items-center gap-2 px-3.5 py-2 rounded-none text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          className="coco-btn flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-none text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
         >
-          <PixelBookIcon className="w-4 h-4 shrink-0" />
+          <PixelBookIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
           <span>Altar Codex</span>
         </button>
       </div>
 
       {/* Characters Standing Front & Center on Pixel Stage */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-end pb-1 sm:pb-2 pointer-events-none">
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-end pb-1 sm:pb-2 pointer-events-none min-h-[120px]">
         <TitleCharactersLineup isJumping={isEntering} />
-        <div className="w-[min(92vw,740px)] h-3 -mt-1 bg-[#2B1E4A] border-2 border-[#090612] shadow-[inset_0_2px_0_#D99B26,0_4px_0_#090612]" />
+        <div className="w-[min(94vw,740px)] h-2.5 sm:h-3 -mt-1 bg-[#2B1E4A] border-2 border-[#090612] shadow-[inset_0_2px_0_#D99B26,0_4px_0_#090612]" />
       </div>
 
       {/* Bottom-Centered Indie Title Lockup & Actions */}
-      <div className="relative z-10 flex flex-col items-center text-center px-5 pb-6 sm:pb-8 pt-2 gap-4">
-        <div className="flex flex-col items-center gap-2 max-w-3xl">
-          <div className="flex items-center gap-3 text-[11px] font-mono-num uppercase tracking-[0.28em] text-amber-200/95 drop-shadow-[0_1px_8px_rgba(0,0,0,0.92)]">
-            <span className="h-px w-8 bg-amber-400/65" />
+      <div className="relative z-10 flex flex-col items-center text-center px-3 sm:px-5 pb-4 sm:pb-8 pt-1 sm:pt-2 gap-2.5 sm:gap-4">
+        <div className="flex flex-col items-center gap-1.5 sm:gap-2 max-w-3xl">
+          <div className="flex items-center gap-2 sm:gap-3 text-[9px] sm:text-[11px] font-mono-num uppercase tracking-[0.18em] sm:tracking-[0.28em] text-amber-200/95 drop-shadow-[0_1px_8px_rgba(0,0,0,0.92)]">
+            <span className="h-px w-5 sm:w-8 bg-amber-400/65" />
             <span>The Obsidian Eclipse of El Rey Calavera</span>
-            <span className="h-px w-8 bg-amber-400/65" />
+            <span className="h-px w-5 sm:w-8 bg-amber-400/65" />
           </div>
 
           <h1
-            className="font-crest text-4xl sm:text-6xl md:text-[4.25rem] font-bold tracking-[0.04em] text-[#FFFDF7] leading-[1.04]"
+            className="font-crest text-2xl sm:text-5xl md:text-[4.25rem] font-bold tracking-[0.04em] text-[#FFFDF7] leading-[1.06]"
             style={{
               textShadow:
                 '0 4px 0 #090612, 0 0 28px rgba(245, 158, 11, 0.22)',
@@ -140,18 +140,18 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             Pueblo de los Muertos
           </h1>
 
-          <p className="text-xs sm:text-sm text-[#FAF5EE]/85 max-w-xl leading-relaxed drop-shadow-[0_1px_8px_rgba(0,0,0,0.92)]">
+          <p className="text-[11px] sm:text-sm text-[#FAF5EE]/85 max-w-xl leading-snug sm:leading-relaxed drop-shadow-[0_1px_8px_rgba(0,0,0,0.92)]">
             Explore the open-world pueblo and step inside Instituto del Pueblo. Enter each Period classroom, challenge its teacher to unlock the next room, and preserve Día de los Muertos culture from the Obsidian Eclipse.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           <button
             disabled={isEntering}
             onClick={handlePressPlay}
-            className="coco-cta flex items-center gap-2.5 px-7 py-3 rounded-none text-sm font-bold tracking-wide whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-80"
+            className="coco-cta flex items-center gap-2 px-5 py-2 sm:px-7 sm:py-3 rounded-none text-xs sm:text-sm font-bold tracking-wide whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-80"
           >
-            <Play className="w-4 h-4 fill-[#150D29]" />
+            <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-[#150D29]" />
             <span>{isEntering ? 'Entering...' : 'Play'}</span>
           </button>
 
@@ -170,20 +170,20 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 setDownloadingHtml(false);
               }
             }}
-            className="coco-btn flex items-center gap-2 px-4 py-3 rounded-none text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            className="coco-btn flex items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-3 rounded-none text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
-            <Download className="w-4 h-4 text-amber-300" />
+            <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
             <span>{downloadingHtml ? 'Building HTML...' : 'Download HTML'}</span>
           </button>
         </div>
 
         {downloadError && (
-          <div className="px-3.5 py-1.5 bg-rose-950 border-2 border-[#090612] text-xs text-rose-200">
+          <div className="px-3 py-1 bg-rose-950 border-2 border-[#090612] text-[11px] sm:text-xs text-rose-200">
             {downloadError}
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] font-mono-num text-amber-200/75 tracking-widest uppercase">
+        <div className="flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-4 gap-y-1 text-[9.5px] sm:text-[11px] font-mono-num text-amber-200/75 tracking-widest uppercase">
           <span>Enterable School</span>
           <span aria-hidden="true">·</span>
           <span>Open-World Pueblo</span>

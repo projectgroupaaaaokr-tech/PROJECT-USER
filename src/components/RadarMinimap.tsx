@@ -186,34 +186,36 @@ export const RadarMinimap: React.FC<RadarMinimapProps> = React.memo(({
     : null;
 
   return (
-    <div className="pointer-events-auto flex items-end gap-2 select-none shrink-0">
-      <div className="flex flex-col gap-1.5 mb-1">
+    <div className="pointer-events-auto flex items-end gap-1 sm:gap-2 select-none shrink-0">
+      <div className="flex flex-col gap-1 sm:gap-1.5 mb-0.5 sm:mb-1">
         <button
           onClick={onToggleShiftLock}
           title="Camera Lock"
-          className={`w-8 h-8 rounded-none flex items-center justify-center cursor-pointer ${
+          className={`w-6 h-6 sm:w-8 sm:h-8 rounded-none flex items-center justify-center cursor-pointer ${
             telemetry.shiftLock ? 'coco-cta' : 'coco-btn'
           }`}
         >
-          <Crosshair className="w-3.5 h-3.5" />
+          <Crosshair className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
         </button>
 
         <button
           onClick={onToggleMute}
           title={muted ? 'Unmute Audio' : 'Mute Audio'}
-          className={`w-8 h-8 rounded-none flex items-center justify-center coco-btn cursor-pointer ${
+          className={`w-6 h-6 sm:w-8 sm:h-8 rounded-none flex items-center justify-center coco-btn cursor-pointer ${
             muted ? 'text-rose-300' : 'text-[#FAF5EE]'
           }`}
         >
-          {muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+          {muted ? (
+            <VolumeX className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          ) : (
+            <Volume2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+          )}
         </button>
       </div>
 
       <div
-        className="relative rounded-none overflow-hidden border-[3px] border-[#090612]"
+        className="relative w-[74px] h-[74px] sm:w-[112px] sm:h-[112px] rounded-none overflow-hidden border-[3px] border-[#090612]"
         style={{
-          width: RADAR_SIZE,
-          height: RADAR_SIZE,
           background:
             'radial-gradient(circle at 50% 45%, #28194c 0%, #160d30 68%, #0c061b 100%)',
           boxShadow:
@@ -221,10 +223,8 @@ export const RadarMinimap: React.FC<RadarMinimapProps> = React.memo(({
         }}
       >
         <svg
-          width={RADAR_SIZE}
-          height={RADAR_SIZE}
           viewBox={`0 0 ${RADAR_SIZE} ${RADAR_SIZE}`}
-          className="block"
+          className="block w-full h-full"
         >
           <defs>
             <clipPath id="pueblo-radar-clip">

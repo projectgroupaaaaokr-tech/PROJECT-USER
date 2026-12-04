@@ -36,8 +36,8 @@ export const MobileArrowPad: React.FC<MobileArrowPadProps> = ({ onMove, size = '
     onMove(0, 0);
   };
 
-  const btnSize = size === 'compact' ? 'w-10 h-10' : 'w-11 h-11';
-  const iconSize = size === 'compact' ? 'w-4 h-4' : 'w-5 h-5';
+  const btnSize = size === 'compact' ? 'w-7 h-7 sm:w-9 sm:h-9' : 'w-8 h-8 sm:w-10 sm:h-10';
+  const iconSize = size === 'compact' ? 'w-3 h-3 sm:w-4 sm:h-4' : 'w-3.5 h-3.5 sm:w-4 sm:h-4';
 
   const cellClass = (active: boolean) =>
     `${btnSize} rounded-none flex items-center justify-center border-2 border-[#090612] transition-colors pointer-events-none ${
@@ -76,7 +76,7 @@ export const MobileArrowPad: React.FC<MobileArrowPadProps> = ({ onMove, size = '
         handleRelease(e);
       }}
       onLostPointerCapture={() => handleRelease()}
-      className="pointer-events-auto touch-none select-none grid grid-cols-3 gap-1 p-1 bg-[#090612]/55 border-2 border-amber-300/40"
+      className="pointer-events-auto touch-none select-none grid grid-cols-3 gap-0.5 sm:gap-1 p-0.5 sm:p-1 bg-[#090612]/55 border-2 border-amber-300/40"
     >
       <div />
       <div className={cellClass(dir.z < 0)} aria-label="Move Forward">

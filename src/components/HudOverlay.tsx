@@ -143,7 +143,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
   );
 
   return (
-    <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2.5 sm:p-3">
+    <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-1.5 sm:p-3">
       {/* Subtle Twilight Perimeter Vignette */}
       <div
         className="fixed inset-0 pointer-events-none -z-10 hud-fog-drift"
@@ -169,15 +169,15 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
       )}
 
       {/* TOP ROW: Ornate Calavera Crest Plaque & Right Controls */}
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
         {/* Top-Left Crest Plaque & Primary Actions */}
-        <div className="pointer-events-auto flex flex-col items-start gap-1.5">
-          <div className="coco-panel rounded-none px-2.5 py-1.5 flex items-center gap-2.5">
-            <div className="w-6 h-6 bg-[#120B24] border border-[#090612] flex items-center justify-center shrink-0">
-              <CalaveraCrestIcon animated className="w-4 h-4 text-amber-300" />
+        <div className="pointer-events-auto flex flex-col items-start gap-1 sm:gap-1.5 min-w-0">
+          <div className="coco-panel rounded-none px-2 py-1 sm:px-2.5 sm:py-1.5 flex items-center gap-1.5 sm:gap-2.5">
+            <div className="w-5 h-5 sm:w-6 sm:h-6 bg-[#120B24] border border-[#090612] flex items-center justify-center shrink-0">
+              <CalaveraCrestIcon animated className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-300" />
             </div>
-            <div className="flex flex-col gap-1 min-w-0">
-              <div className="flex items-center gap-1.5 font-mono-num text-[11px] font-semibold tracking-wide text-[#FAF5EE] whitespace-nowrap">
+            <div className="flex flex-col gap-0.5 sm:gap-1 min-w-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 font-mono-num text-[9.5px] sm:text-[11px] font-semibold tracking-wide text-[#FAF5EE] whitespace-nowrap">
                 <span className="text-amber-300">
                   {getSchoolPeriodLabel(progress.completedReadyCount)}
                 </span>
@@ -194,7 +194,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
                   {telemetry.marigoldsCollected}/{telemetry.totalMarigolds} 🌸
                 </span>
               </div>
-              <div className="w-full min-w-[155px] h-1.5 bg-[#090514] border border-amber-300/30 overflow-hidden">
+              <div className="w-full min-w-[112px] sm:min-w-[155px] h-1 sm:h-1.5 bg-[#090514] border border-amber-300/30 overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-amber-400 via-orange-400 to-fuchsia-400 transition-all duration-300"
                   style={{ width: `${Math.max(4, progress.gameCompletionPct)}%` }}
@@ -206,17 +206,17 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           <div className="flex items-center gap-1">
             <button
               onClick={onOpenMastery}
-              className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-btn flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-none text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PixelCrownIcon className="w-3.5 h-3.5 shrink-0" />
+              <PixelCrownIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span>Map</span>
             </button>
 
             <button
               onClick={onOpenPetsShop}
-              className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-btn flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-none text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PetIcon petId={equippedPet ?? 'xolo_pup'} animated className="w-3.5 h-3.5" />
+              <PetIcon petId={equippedPet ?? 'xolo_pup'} animated className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               <span>
                 {ownedPetsCount}/{PETS_CATALOG.length}
               </span>
@@ -224,9 +224,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
 
             <button
               onClick={onOpenGuide}
-              className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-btn flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-none text-[10px] sm:text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PixelBookIcon className="w-3.5 h-3.5 shrink-0" />
+              <PixelBookIcon className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
               <span>Codex</span>
             </button>
 
@@ -235,9 +235,9 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
                 <button
                   onClick={onStartBoss}
                   title="Face El Rey Calavera"
-                  className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
+                  className="coco-btn flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-none text-[10px] sm:text-[11px] font-semibold text-rose-200 hover:text-amber-200 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Swords className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <Swords className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-rose-400 shrink-0" />
                   <span>Boss</span>
                 </button>
               )}
@@ -245,7 +245,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
         </div>
 
         {/* Top-Right Coin Readout + Touch Pad Toggle + Pause */}
-        <div className="pointer-events-auto flex items-center gap-1.5">
+        <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-none coco-panel text-xs font-mono-num font-semibold text-amber-200 whitespace-nowrap shrink-0">
             <MarigoldCoinIcon className="w-4 h-4" />
             <span>{coins}</span>
@@ -254,19 +254,19 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           <button
             onClick={onToggleTouchControls}
             title={showTouchControls ? 'Hide On-Screen Arrows' : 'Show On-Screen Arrows'}
-            className={`p-2 rounded-none cursor-pointer ${
+            className={`p-1.5 sm:p-2 rounded-none cursor-pointer ${
               showTouchControls ? 'coco-cta' : 'coco-btn'
             }`}
           >
-            <Gamepad2 className="w-4 h-4" />
+            <Gamepad2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
           <button
             onClick={onPause}
             title="Pause"
-            className="coco-btn p-2 rounded-none cursor-pointer"
+            className="coco-btn p-1.5 sm:p-2 rounded-none cursor-pointer"
           >
-            <Pause className="w-4 h-4" />
+            <Pause className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
       </div>
@@ -310,17 +310,17 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
       </div>
 
       {/* BOTTOM ROW: Context Prompts + Single-Row Fast-Travel Dock + Cartographic Minimap */}
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-end justify-between gap-2 sm:gap-3">
         {/* Bottom-Left Action Prompts + Single-Row Travel Dock */}
-        <div className="flex flex-col items-start gap-2 min-w-0 max-w-[calc(100vw-218px)]">
+        <div className="flex flex-col items-start gap-1.5 sm:gap-2 min-w-0 max-w-[calc(100vw-135px)] sm:max-w-[calc(100vw-218px)]">
           {/* Context-Sensitive Interact Prompts */}
           {telemetry.nearbyQuestNode && (
             <button
               onClick={() => onActivateQuestNode(telemetry.nearbyQuestNode!)}
-              className="coco-cta pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span className="text-xs sm:text-sm font-bold">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="text-[11px] sm:text-sm font-bold">
                 Examine {telemetry.nearbyQuestNode.label}
               </span>
             </button>
@@ -329,10 +329,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           {!telemetry.nearbyQuestNode && nearbyNpc && (
             <button
               onClick={() => onTalkNpc(nearbyNpc.id)}
-              className="coco-cta pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <SubjectIcon id={nearbyNpc.id} className="w-4 h-4" />
-              <span className="text-xs sm:text-sm font-bold">
+              <SubjectIcon id={nearbyNpc.id} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="text-[11px] sm:text-sm font-bold">
                 Speak · {nearbyNpc.name}
               </span>
             </button>
@@ -341,10 +341,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           {!telemetry.nearbyQuestNode && !nearbyNpc && nearbySideQuest && (
             <button
               onClick={() => onOpenSideQuest(nearbySideQuest.id)}
-              className="coco-cta pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <PixelCrownIcon className="w-4 h-4 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold">
+              <PixelCrownIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span className="text-[11px] sm:text-sm font-bold">
                 {completedSideQuests.has(nearbySideQuest.id) ? 'Replay' : 'Enter'}{' '}
                 {nearbySideQuest.title}
               </span>
@@ -354,10 +354,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           {!telemetry.nearbyQuestNode && !nearbyNpc && !nearbySideQuest && nearbyDoor && (
             <button
               onClick={onEnterDoor}
-              className="coco-cta pointer-events-auto flex items-center gap-2.5 px-4 py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
+              className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <DoorOpen className="w-4 h-4" />
-              <span className="text-xs sm:text-sm font-bold">
+              <DoorOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="text-[11px] sm:text-sm font-bold">
                 Enter · {nearbyDoor.label}
               </span>
             </button>
@@ -451,7 +451,7 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
         </div>
 
         {/* Bottom-Right Mobile Jump + Cartographic Minimap */}
-        <div className="flex items-end gap-2">
+        <div className="flex items-end gap-1.5 sm:gap-2">
           {showTouchControls && !telemetry.autoTracing && (
             <button
               type="button"
@@ -460,10 +460,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
                 e.preventDefault();
                 onTouchJump();
               }}
-              className="pointer-events-auto touch-none select-none coco-cta flex flex-col items-center justify-center w-14 h-14 rounded-none text-[10px] font-pixel text-[#120B24] cursor-pointer active:scale-95"
+              className="pointer-events-auto touch-none select-none coco-cta flex flex-col items-center justify-center w-10 h-10 sm:w-14 sm:h-14 rounded-none text-[8px] sm:text-[10px] font-pixel text-[#120B24] cursor-pointer active:scale-95"
               aria-label="Jump"
             >
-              <ArrowUpToLine className="w-5 h-5 mb-0.5" />
+              <ArrowUpToLine className="w-3.5 h-3.5 sm:w-5 sm:h-5 mb-0.5" />
               <span>JUMP</span>
             </button>
           )}
