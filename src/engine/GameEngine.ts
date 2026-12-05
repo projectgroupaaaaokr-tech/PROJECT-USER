@@ -689,17 +689,48 @@ export class GameEngine {
 
   private onKeyDown = (e: KeyboardEvent) => {
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) {
-      return;
-    }
-
-    if (this.modalOpen || this.activeDialogueNpcId || this.tutorialPlaying || this.phase !== 'playing') {
+    if (
+      target &&
+      (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT' || target.tagName === 'SELECT')
+    ) {
       return;
     }
 
     if (e.ctrlKey || e.metaKey || e.altKey) {
       this.clearInputs();
       return;
+    }
+
+    // Always track directional keys so holding movement right as a dialogue/modal closes moves immediately
+    if (
+      e.code === 'KeyW' ||
+      e.code === 'KeyA' ||
+      e.code === 'KeyS' ||
+      e.code === 'KeyD' ||
+      e.code === 'ArrowUp' ||
+      e.code === 'ArrowDown' ||
+      e.code === 'ArrowLeft' ||
+      e.code === 'ArrowRight'
+    ) {
+      this.heldKeys.add(e.code);
+    }
+
+    if (this.modalOpen || this.activeDialogueNpcId || this.tutorialPlaying || this.phase !== 'playing') {
+      return;
+    }
+
+    // Do not intercept keys during Boss dialogue, throw climax, defeat, or finisher overlays
+    if (
+      this.bossStage !== 'idle' &&
+      this.bossStage !== 'combat' &&
+      this.bossStage !== 'memory_realm' &&
+      this.bossStage !== 'pre_cutscene'
+    ) {
+      return;
+    }
+
+    if (target && target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) {
+      target.blur();
     }
 
     if (
@@ -847,6 +878,10 @@ export class GameEngine {
     if (!npcId) {
       this.activeSpeakerId = null;
       this.fullscreenOverlay = false;
+      this.touchMoveX = 0;
+      this.touchMoveZ = 0;
+      this.isDragging = false;
+      this.dragPointerId = null;
     } else {
       this.clearInputs();
     }
@@ -866,6 +901,11 @@ export class GameEngine {
     this.modalOpen = open;
     if (open) {
       this.clearInputs();
+    } else {
+      this.touchMoveX = 0;
+      this.touchMoveZ = 0;
+      this.isDragging = false;
+      this.dragPointerId = null;
     }
   }
 
@@ -873,6 +913,11 @@ export class GameEngine {
     this.fullscreenOverlay = active;
     if (active) {
       this.clearInputs();
+    } else {
+      this.touchMoveX = 0;
+      this.touchMoveZ = 0;
+      this.isDragging = false;
+      this.dragPointerId = null;
     }
   }
 
@@ -2070,7 +2115,11 @@ export class GameEngine {
       this.tutorialPlaying ||
       bossLocked
     ) {
-      this.clearInputs();
+      this.playerVel.x = 0;
+      this.playerVel.z = 0;
+      this.touchMoveX = 0;
+      this.touchMoveZ = 0;
+      this.jumpBufferTimer = 0;
       if (
         this.bossStage !== 'boss_grab_crush' &&
         this.bossStage !== 'refused_ascension' &&

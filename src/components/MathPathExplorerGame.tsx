@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
+  ArrowUpToLine,
+  BookOpen,
   CheckCircle2,
+  Heart,
   RotateCcw,
+  Sparkles,
+  Wind,
   X,
 } from 'lucide-react';
 import { audioEngine } from '../engine/audioEngine';
@@ -18,12 +21,7 @@ import {
 } from '../engine/mathPath';
 import { NpcProfile, SubjectId } from '../types/game';
 import { DialogueTextbox } from './DialogueTextbox';
-import {
-  CalaveraCrestIcon,
-  PixelBookIcon,
-  PixelDiamondIcon,
-  PixelFlameIcon,
-} from './Icons';
+import { CalaveraCrestIcon, PixelDiamondIcon } from './Icons';
 
 interface MathPathExplorerGameProps {
   npc: NpcProfile;
@@ -47,7 +45,7 @@ interface LinePuzzleSpec {
   type: 'line';
   startPt: { x: number; y: number };
   endPt: { x: number; y: number };
-  clueSteps: string;
+  clue: string;
   successNote: string;
   choices: EquationChoice[];
 }
@@ -60,7 +58,7 @@ interface ParabolaPuzzleSpec {
   startPt: { x: number; y: number };
   vertexPt: { x: number; y: number };
   endPt: { x: number; y: number };
-  clueSteps: string;
+  clue: string;
   successNote: string;
   choices: EquationChoice[];
 }
@@ -75,14 +73,14 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
     type: 'line',
     startPt: { x: 0, y: 0 },
     endPt: { x: 8, y: 6 },
-    clueSteps: '',
-    successNote: 'Line y = 0.75x locks the western ramp to (8, 6).',
+    clue: 'Connect (0, 0) to Anchor (8, 6). Slope m = 6 / 8 = 0.75.',
+    successNote: 'Line y = 0.75x locks the western ramp to (8, 6)!',
     choices: [
       {
         label: 'y = (4/3)x',
         isCorrect: false,
         evalFn: (x) => (4 / 3) * x,
-        wrongHint: 'The dashed beam overshoots above the anchor crystal.',
+        wrongHint: 'Overshoots above (8, 6)! Check rise/run = 6/8.',
       },
       {
         label: 'y = 0.75x',
@@ -93,38 +91,38 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
         label: 'y = 0.75x + 6',
         isCorrect: false,
         evalFn: (x) => 0.75 * x + 6,
-        wrongHint: 'This rafter misses the stone footing at Gate (0, 0).',
+        wrongHint: 'Starts at y = 6 instead of Gate (0, 0)!',
       },
       {
         label: 'y = -0.75x + 6',
         isCorrect: false,
         evalFn: (x) => -0.75 * x + 6,
-        wrongHint: 'That span plunges into the gorge instead of climbing toward (8, 6).',
+        wrongHint: 'Plunges downward instead of climbing to (8, 6).',
       },
     ],
   },
   {
     segId: 2,
     code: 'P1',
-    title: 'Parabola 1 · First Marigold Arch (8 ≤ x ≤ 20)',
+    title: 'Parabola 1 · Marigold Arch (8 ≤ x ≤ 20)',
     type: 'parabola',
     startPt: { x: 8, y: 6 },
     vertexPt: { x: 14, y: 15 },
     endPt: { x: 20, y: 6 },
-    clueSteps: '',
-    successNote: 'The golden arch spans cleanly from (8, 6) over crest (14, 15) to (20, 6).',
+    clue: 'Vertex at crest (14, 15), opens downward to (20, 6).',
+    successNote: 'Arch y = -0.25(x - 14)² + 15 crests at (14, 15)!',
     choices: [
       {
         label: 'y = 0.25(x - 14)² + 15',
         isCorrect: false,
         evalFn: (x) => 0.25 * (x - 14) ** 2 + 15,
-        wrongHint: 'That curve cups upward into the night sky instead of arching.',
+        wrongHint: 'Positive a cups upward into the sky instead of arching!',
       },
       {
         label: 'y = -0.25(x + 14)² + 15',
         isCorrect: false,
         evalFn: (x) => -0.25 * (x + 14) ** 2 + 15,
-        wrongHint: 'The arch crest drifts far off the gorge markers.',
+        wrongHint: '(x + 14) shifts the crest to x = -14!',
       },
       {
         label: 'y = -0.25(x - 14)² + 15',
@@ -135,19 +133,19 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
         label: 'y = -0.5(x - 14)² + 15',
         isCorrect: false,
         evalFn: (x) => -0.5 * (x - 14) ** 2 + 15,
-        wrongHint: 'The dashed arch drops sharply below the far stone pier at (20, 6).',
+        wrongHint: 'Drops too steeply beneath Pier (20, 6).',
       },
     ],
   },
   {
     segId: 3,
     code: 'L2',
-    title: 'Line 2 · Mid Sky-Bridge (20 ≤ x ≤ 24)',
+    title: 'Line 2 · Sky Causeway (20 ≤ x ≤ 24)',
     type: 'line',
     startPt: { x: 20, y: 6 },
     endPt: { x: 24, y: 6 },
-    clueSteps: '',
-    successNote: 'Causeway y = 6 links the twin piers across (20, 6) to (24, 6).',
+    clue: 'Horizontal bridge linking (20, 6) and (24, 6) at constant height.',
+    successNote: 'Causeway y = 6 links the twin piers across (20, 6) to (24, 6)!',
     choices: [
       {
         label: 'y = 6',
@@ -158,19 +156,19 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
         label: 'y = 6x',
         isCorrect: false,
         evalFn: (x) => 6 * x,
-        wrongHint: 'The beam rockets straight into the clouds.',
+        wrongHint: 'Shoots steeply into the clouds!',
       },
       {
         label: 'y = x - 14',
         isCorrect: false,
         evalFn: (x) => x - 14,
-        wrongHint: 'The far end climbs right past the waiting crystal at (24, 6).',
+        wrongHint: 'Climbs past crystal (24, 6) to y = 10.',
       },
       {
         label: 'y = 0.25x + 1',
         isCorrect: false,
         evalFn: (x) => 0.25 * x + 1,
-        wrongHint: 'This span drifts slightly above the eastern pier.',
+        wrongHint: 'Drifts above (24, 6) to y = 7.',
       },
     ],
   },
@@ -182,26 +180,26 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
     startPt: { x: 24, y: 6 },
     vertexPt: { x: 28, y: 2 },
     endPt: { x: 32, y: 6 },
-    clueSteps: '',
-    successNote: 'The marigold cradle dips gracefully through valley marker (28, 2).',
+    clue: 'Vertex at valley (28, 2), opens upward to (32, 6).',
+    successNote: 'Cradle y = 0.25(x - 28)² + 2 swoops through valley (28, 2)!',
     choices: [
       {
         label: 'y = -0.25(x - 28)² + 2',
         isCorrect: false,
         evalFn: (x) => -0.25 * (x - 28) ** 2 + 2,
-        wrongHint: 'The dashed curve plunges downward beneath the valley crystal.',
+        wrongHint: 'Negative a flips downward beneath the canyon!',
       },
       {
         label: 'y = 0.5(x - 28)² + 2',
         isCorrect: false,
         evalFn: (x) => 0.5 * (x - 28) ** 2 + 2,
-        wrongHint: 'The walls of this cradle rise too steeply past (32, 6).',
+        wrongHint: 'Rises too steeply past (32, 6).',
       },
       {
         label: 'y = 0.25(x + 28)² + 2',
         isCorrect: false,
         evalFn: (x) => 0.25 * (x + 28) ** 2 + 2,
-        wrongHint: 'This arch settles on the wrong side of the canyon.',
+        wrongHint: 'Shifts vertex to x = -28!',
       },
       {
         label: 'y = 0.25(x - 28)² + 2',
@@ -217,14 +215,14 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
     type: 'line',
     startPt: { x: 32, y: 6 },
     endPt: { x: 36, y: 14 },
-    clueSteps: '',
-    successNote: 'Steep stairway y = 2x - 58 climbs from (32, 6) to the upper ledge at (36, 14).',
+    clue: 'Climb from (32, 6) to (36, 14). Slope m = (14-6)/(36-32) = 2.',
+    successNote: 'Steep ramp y = 2x - 58 climbs cleanly to cliff (36, 14)!',
     choices: [
       {
         label: 'y = 2x + 6',
         isCorrect: false,
         evalFn: (x) => 2 * x + 6,
-        wrongHint: 'This stair rises far above the canyon rim.',
+        wrongHint: 'y-intercept +6 places the beam way above (32, 6)!',
       },
       {
         label: 'y = 2x - 58',
@@ -235,13 +233,13 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
         label: 'y = 0.5x - 10',
         isCorrect: false,
         evalFn: (x) => 0.5 * x - 10,
-        wrongHint: 'This slope falls short beneath the cliff crystal at (36, 14).',
+        wrongHint: 'Slope 0.5 only reaches y = 8 at x = 36.',
       },
       {
         label: 'y = 4x - 122',
         isCorrect: false,
         evalFn: (x) => 4 * x - 122,
-        wrongHint: 'Too steep — the beam overshoots the cliff ledge.',
+        wrongHint: 'Slope 4 rockets far above cliff (36, 14).',
       },
     ],
   },
@@ -253,20 +251,20 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
     startPt: { x: 36, y: 14 },
     vertexPt: { x: 40, y: 16 },
     endPt: { x: 44, y: 14 },
-    clueSteps: '',
-    successNote: 'The final crown spans over peak (40, 16) straight to the Sky Altar at (44, 14)!',
+    clue: 'Final crown with peak (40, 16) reaching Sky Altar (44, 14).',
+    successNote: 'Summit crown y = -0.125(x - 40)² + 16 reaches Sky Altar (44, 14)!',
     choices: [
       {
         label: 'y = -0.25(x - 40)² + 16',
         isCorrect: false,
         evalFn: (x) => -0.25 * (x - 40) ** 2 + 16,
-        wrongHint: 'This span dips below the Sky Altar foundation at (44, 14).',
+        wrongHint: 'Drops below the Sky Altar pier at x = 44.',
       },
       {
         label: 'y = 0.125(x - 40)² + 16',
         isCorrect: false,
         evalFn: (x) => 0.125 * (x - 40) ** 2 + 16,
-        wrongHint: 'The dashed curve arcs away from the crest instead of cradling the summit.',
+        wrongHint: 'Cups upward instead of cresting down to (44, 14)!',
       },
       {
         label: 'y = -0.125(x - 40)² + 16',
@@ -277,1449 +275,1362 @@ const MATH_PUZZLES: MathSegmentPuzzle[] = [
         label: 'y = -0.125(x + 40)² + 16',
         isCorrect: false,
         evalFn: (x) => -0.125 * (x + 40) ** 2 + 16,
-        wrongHint: 'The summit crown drifts nowhere near the eastern cliff.',
+        wrongHint: 'Shifts the vertex to x = -40!',
       },
     ],
   },
 ];
 
-function drawDonCempaPixel2D(
+interface SparkToken {
+  id: string;
+  x: number;
+  yOffset: number;
+  collected: boolean;
+}
+
+interface GorgeHazard {
+  id: string;
+  baseX: number;
+  range: number;
+  speed: number;
+  phase: number;
+  baseYOffset: number;
+}
+
+const INITIAL_SPARKS: SparkToken[] = [
+  { id: 's1', x: 4, yOffset: 1.3, collected: false },
+  { id: 's2', x: 11, yOffset: 1.5, collected: false },
+  { id: 's3', x: 14, yOffset: 1.6, collected: false },
+  { id: 's4', x: 17, yOffset: 1.5, collected: false },
+  { id: 's5', x: 22, yOffset: 1.4, collected: false },
+  { id: 's6', x: 28, yOffset: 1.6, collected: false },
+  { id: 's7', x: 34, yOffset: 1.5, collected: false },
+  { id: 's8', x: 40, yOffset: 1.6, collected: false },
+];
+
+const GORGE_HAZARDS: GorgeHazard[] = [
+  { id: 'h1', baseX: 14, range: 2.8, speed: 1.8, phase: 0, baseYOffset: 1.2 },
+  { id: 'h2', baseX: 28, range: 2.5, speed: 2.1, phase: 1.6, baseYOffset: 1.4 },
+  { id: 'h3', baseX: 40, range: 2.6, speed: 2.3, phase: 3.1, baseYOffset: 1.3 },
+];
+
+function drawDonCempaRunner(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
+  sx: number,
+  sy: number,
   scale: number,
   facing: number,
   walkPhase: number,
   moving: boolean,
-  speaking: boolean,
-  t: number
+  dashing: boolean,
+  hurtBlink: boolean
 ) {
+  if (hurtBlink) return;
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(sx, sy);
   ctx.scale(scale * facing, scale);
 
-  const stride = moving ? Math.sin(walkPhase) : 0;
-  const bob = moving
-    ? Math.abs(Math.sin(walkPhase)) * 3.5
-    : speaking
-      ? Math.abs(Math.sin(t * 7)) * 2.5
-      : Math.sin(t * 2.4) * 1.2;
+  const bob = moving ? Math.abs(Math.sin(walkPhase)) * 3 : 0;
   ctx.translate(0, -bob);
 
-  // Pixel Shadow
-  ctx.fillStyle = 'rgba(9,6,18,0.65)';
-  ctx.fillRect(-16, 52, 32, 6);
+  // Dash trail
+  if (dashing) {
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
+    ctx.fillRect(-24, -44, 18, 40);
+  }
 
-  ctx.strokeStyle = '#090612';
-  ctx.lineWidth = 2.6;
+  // Shadow
+  ctx.fillStyle = 'rgba(9,6,18,0.55)';
+  ctx.fillRect(-10, -2 + bob, 20, 4);
 
-  // Pixel Legs
-  ctx.save();
-  ctx.translate(-6, 26);
-  ctx.rotate(stride * 0.4);
-  ctx.fillStyle = '#1E293B';
-  ctx.fillRect(-4, 0, 8, 24);
-  ctx.strokeRect(-4, 0, 8, 24);
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(-4, 18, 10, 6);
-  ctx.strokeRect(-4, 18, 10, 6);
-  ctx.restore();
+  const stride = moving ? Math.sin(walkPhase) : 0;
+  // Legs
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-7 + stride * 4, -14, 6, 14);
+  ctx.fillRect(1 - stride * 4, -14, 6, 14);
+  ctx.fillStyle = '#312E81';
+  ctx.fillRect(-6 + stride * 4, -13, 4, 11);
+  ctx.fillRect(2 - stride * 4, -13, 4, 11);
 
-  ctx.save();
-  ctx.translate(6, 26);
-  ctx.rotate(-stride * 0.4);
-  ctx.fillStyle = '#1E293B';
-  ctx.fillRect(-4, 0, 8, 24);
-  ctx.strokeRect(-4, 0, 8, 24);
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(-4, 18, 10, 6);
-  ctx.strokeRect(-4, 18, 10, 6);
-  ctx.restore();
-
-  // Back arm
-  ctx.save();
-  ctx.translate(-14, 2);
-  ctx.rotate(-stride * 0.42 + 0.08);
+  // Torso + Gold Trim
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-9, -30, 18, 17);
   ctx.fillStyle = '#1E1433';
-  ctx.fillRect(-4, 0, 8, 20);
-  ctx.strokeRect(-4, 0, 8, 20);
-  ctx.restore();
-
-  // Stepped Charro Torso
-  ctx.fillStyle = '#1E1433';
-  ctx.fillRect(-14, -4, 28, 32);
-  ctx.strokeRect(-14, -4, 28, 32);
+  ctx.fillRect(-8, -29, 16, 15);
   ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(-3, -2, 6, 28);
-  ctx.fillStyle = '#FDE047';
-  ctx.fillRect(-11, 20, 22, 4);
+  ctx.fillRect(-2, -28, 4, 13);
 
-  // Front arm with glowing cyan compass gem
-  ctx.save();
-  ctx.translate(14, 2);
-  ctx.rotate(stride * 0.42 - 0.2);
-  ctx.fillStyle = '#1E1433';
-  ctx.fillRect(-4, 0, 8, 20);
-  ctx.strokeRect(-4, 0, 8, 20);
-  ctx.fillStyle = '#38BDF8';
-  ctx.fillRect(-3, 18, 8, 8);
-  ctx.strokeRect(-3, 18, 8, 8);
-  ctx.restore();
-
-  // Stepped Pixel Calavera Head
+  // Skull Head + Marigold Crown
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-10, -47, 20, 18);
   ctx.fillStyle = '#FAF5EE';
-  ctx.fillRect(-14, -34, 28, 28);
-  ctx.strokeRect(-14, -34, 28, 28);
-
-  // Friendly calavera bright eyes, rosy cheeks & smile
-  ctx.fillStyle = '#EA580C';
-  ctx.fillRect(-9, -27, 6, 2);
-  ctx.fillRect(4, -27, 6, 2);
-  ctx.fillStyle = '#FFFDF9';
-  ctx.fillRect(-9, -24, 6, 6);
-  ctx.fillRect(4, -24, 6, 6);
-  ctx.fillStyle = '#090612';
-  ctx.fillRect(-7, -23, 4, 5);
-  ctx.fillRect(5, -23, 4, 5);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(-7, -23, 2, 2);
-  ctx.fillRect(5, -23, 2, 2);
-  ctx.fillStyle = '#FB7185';
-  ctx.fillRect(-11, -17, 3, 2);
-  ctx.fillRect(9, -17, 3, 2);
-  ctx.fillStyle = '#090612';
-  ctx.fillRect(-5, -13, 11, 2);
-  ctx.fillRect(-7, -15, 2, 2);
-  ctx.fillRect(6, -15, 2, 2);
-
-  // Pixel Marigold Crown
+  ctx.fillRect(-8, -45, 16, 14);
+  // Eyes
+  ctx.fillStyle = '#120B24';
+  ctx.fillRect(-4, -41, 4, 4);
+  ctx.fillRect(2, -41, 4, 4);
+  ctx.fillStyle = '#FDE047';
+  ctx.fillRect(-3, -40, 2, 2);
+  ctx.fillRect(3, -40, 2, 2);
+  // Marigold Crown
   ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(-12, -41, 6, 7);
-  ctx.strokeRect(-12, -41, 6, 7);
-  ctx.fillStyle = '#FB923C';
-  ctx.fillRect(-4, -44, 8, 10);
-  ctx.strokeRect(-4, -44, 8, 10);
-  ctx.fillStyle = '#F59E0B';
-  ctx.fillRect(6, -41, 6, 7);
-  ctx.strokeRect(6, -41, 6, 7);
+  ctx.fillRect(-9, -49, 18, 4);
+  ctx.fillStyle = '#FEF08A';
+  ctx.fillRect(-3, -51, 6, 3);
 
-  ctx.restore();
-
-  // Pixel Nameplate
-  ctx.save();
-  ctx.translate(x, y - bob);
-  ctx.fillStyle = '#FBBF24';
-  ctx.strokeStyle = '#090612';
-  ctx.lineWidth = 2;
-  ctx.fillRect(-34, 58, 68, 16);
-  ctx.strokeRect(-34, 58, 68, 16);
-  ctx.fillStyle = '#150D29';
-  ctx.font = 'bold 10px monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('Don Cempa', 0, 70);
   ctx.restore();
 }
 
-function drawOmarPixel2D(
+function drawOmarNpc(
   ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
+  sx: number,
+  sy: number,
   scale: number,
-  speaking: boolean,
-  cheering: boolean,
-  t: number
+  t: number,
+  speaking: boolean
 ) {
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(sx, sy);
   ctx.scale(scale, scale);
 
-  const bob = speaking || cheering ? Math.abs(Math.sin(t * 7)) * 3.2 : Math.sin(t * 2.1) * 1.4;
+  const bob = speaking ? Math.abs(Math.sin(t * 9)) * 2 : Math.sin(t * 2.5) * 1;
   ctx.translate(0, -bob);
 
-  ctx.fillStyle = 'rgba(9,6,18,0.6)';
-  ctx.fillRect(-16, 52, 32, 6);
-
-  ctx.strokeStyle = '#090612';
-  ctx.lineWidth = 2.6;
-  ctx.fillStyle = '#1E293B';
-  ctx.fillRect(-10, 26, 8, 25);
-  ctx.strokeRect(-10, 26, 8, 25);
-  ctx.fillRect(2, 26, 8, 25);
-  ctx.strokeRect(2, 26, 8, 25);
-
+  // Legs
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-6, -13, 5, 13);
+  ctx.fillRect(1, -13, 5, 13);
   // Teal Architect Tunic
-  ctx.fillStyle = '#0D9488';
-  ctx.fillRect(-14, -4, 28, 32);
-  ctx.strokeRect(-14, -4, 28, 32);
-  ctx.fillStyle = '#FDE047';
-  ctx.fillRect(-3, -2, 6, 28);
-
-  // Arms
-  const wave = cheering ? Math.sin(t * 9) * 0.55 - 0.6 : speaking ? Math.sin(t * 7) * 0.3 : 0;
-  ctx.save();
-  ctx.translate(14, 2);
-  ctx.rotate(-0.25 + wave);
-  ctx.fillStyle = '#0D9488';
-  ctx.fillRect(0, -3, 18, 8);
-  ctx.strokeRect(0, -3, 18, 8);
-  ctx.restore();
-
-  ctx.fillStyle = '#0D9488';
-  ctx.fillRect(-22, 0, 8, 20);
-  ctx.strokeRect(-22, 0, 8, 20);
-  ctx.fillStyle = '#FEF3C7';
-  ctx.fillRect(-25, 14, 10, 12);
-  ctx.strokeRect(-25, 14, 10, 12);
-
-  // Head
-  ctx.fillStyle = '#E6B89C';
-  ctx.fillRect(-14, -34, 28, 28);
-  ctx.strokeRect(-14, -34, 28, 28);
-  ctx.fillStyle = '#1E1B2E';
-  ctx.fillRect(-14, -34, 28, 8);
-
-  // Architect Visor with friendly eye glints & warm smile
-  ctx.fillStyle = '#090612';
-  ctx.fillRect(-11, -22, 22, 7);
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(-8, -30, 16, 17);
+  ctx.strokeStyle = '#090612';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-8, -30, 16, 17);
   ctx.fillStyle = '#2DD4BF';
-  ctx.fillRect(-9, -20, 18, 3);
-  ctx.fillStyle = '#CCFBF1';
-  ctx.fillRect(-7, -20, 4, 2);
-  ctx.fillRect(3, -20, 4, 2);
-
-  ctx.fillStyle = '#F4A28C';
-  ctx.fillRect(-11, -15, 3, 2);
-  ctx.fillRect(8, -15, 3, 2);
+  ctx.fillRect(-3, -29, 6, 14);
+  // Compass Tablet in Hand
+  ctx.fillStyle = '#F59E0B';
+  ctx.fillRect(7, -25, 6, 8);
+  // Head + Hair + Architect Visor
   ctx.fillStyle = '#090612';
-  ctx.fillRect(-5, -12, 10, 2);
-  ctx.fillRect(-7, -14, 2, 2);
-  ctx.fillRect(5, -14, 2, 2);
+  ctx.fillRect(-9, -46, 18, 16);
+  ctx.fillStyle = '#E6B89C';
+  ctx.fillRect(-7, -44, 14, 12);
+  ctx.fillStyle = '#1E1B4B';
+  ctx.fillRect(-8, -47, 16, 4);
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-4, -40, 3, 3);
+  ctx.fillRect(2, -40, 3, 3);
 
-  // Nameplate
-  ctx.fillStyle = '#1D1533';
-  ctx.fillRect(-26, 58, 52, 16);
-  ctx.strokeRect(-26, 58, 52, 16);
-  ctx.fillStyle = '#5EEAD4';
-  ctx.font = 'bold 10px monospace';
+  // Speech beacon bubble
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-20, -61, 40, 12);
+  ctx.fillStyle = '#2DD4BF';
+  ctx.font = 'bold 8px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('Omar', 0, 70);
+  ctx.fillText('OMAR', 0, -52);
 
   ctx.restore();
 }
 
-interface DialogueCard {
-  characterId: string;
-  speakerName: string;
-  speakerRole: string;
-  accentColor: string;
-  text: string;
-  translation?: string;
-}
+const OMAR_SEGMENT_LORE: Record<number, string> = {
+  1: 'Don Cempa! El Rey Calavera shattered the Sky-Bridge! Compute the slope from Gate (0,0) to (8,6) to ignite Span L1.',
+  2: 'Magnificent footing! Now arch Parabola P1 with crest (14, 15) across the chasm to (20, 6)!',
+  3: 'Steady! Span L2 stays level at height y = 6 between piers (20, 6) and (24, 6).',
+  4: 'Careful—the gorge dips low! Cradle Parabola P2 down through valley vertex (28, 2).',
+  5: 'Almost to the clouds! Ramp L3 climbs steeply at slope m = 2 from (32, 6) to cliff (36, 14).',
+  6: 'One final arch! Crown Parabola P3 over peak (40, 16) straight into Sky Altar (44, 14)!',
+};
 
 export const MathPathExplorerGame: React.FC<MathPathExplorerGameProps> = ({
-  npc,
   isRelicEarned,
   onClose,
   onCompleteDialogueQuest,
   onTrackQuest3D,
 }) => {
-  const [solvedSegIds, setSolvedSegIds] = useState<number[]>(() =>
-    isRelicEarned ? [1, 2, 3, 4, 5, 6] : []
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [solvedSegIds, setSolvedSegIds] = useState<number[]>([]);
+  const [activePuzzleSegId, setActivePuzzleSegId] = useState<number | null>(null);
+  const [previewChoiceIdx, setPreviewChoiceIdx] = useState<number | null>(null);
+  const [puzzleFeedback, setPuzzleFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [sparksCollected, setSparksCollected] = useState(0);
+  const [hearts, setHearts] = useState(3);
+  const [victoryReached, setVictoryReached] = useState(false);
+  const [showCheatSheet, setShowCheatSheet] = useState(false);
+  const [mathPosHud, setMathPosHud] = useState({ x: 0, y: 0 });
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [omarLine, setOmarLine] = useState<string | null>(
+    'Bienvenido, Don Cempa! El Rey shattered my Golden Sky-Bridge over the Gorge of Cempasúchil. Forge 3 linear beams and 3 parabolic arches from (0,0) to Sky Altar (44,14)!'
   );
-  const [altarIgnited, setAltarIgnited] = useState(isRelicEarned);
-  const [activePuzzleId, setActivePuzzleId] = useState<number | null>(null);
 
-  // Multiple-choice selection & live preview evaluator
-  const [selectedChoiceIdx, setSelectedChoiceIdx] = useState<number | null>(null);
-  const [wrongChoiceIndices, setWrongChoiceIndices] = useState<number[]>([]);
-  const [solveError, setSolveError] = useState<string | null>(null);
-
-  const [nearTarget, setNearTarget] = useState<
-    { kind: 'omar' } | { kind: 'beacon'; segId: number } | { kind: 'altar' } | null
-  >(null);
-  const [bubble, setBubble] = useState<DialogueCard | null>({
-    characterId: 'omar',
-    speakerName: 'Omar Moatasem · Math Architect',
-    speakerRole: 'Gorge of Cempasúchil · Gate (0, 0)',
-    accentColor: '#14B8A6',
-    text: 'El Rey’s eclipse shattered the marigold bridge across this gorge. Six stone survey runes stand along the chasm—restore each true span until the Sky Altar at (44, 14) burns bright once more.',
-    translation: 'Gate (0, 0) → Sky Altar (44, 14)',
+  const playerRef = useRef({
+    x: 0.0,
+    y: evalMathPathY(0.0),
+    vy: 0,
+    onGround: true,
+    facing: 1 as 1 | -1,
+    walkPhase: 0,
+    moving: false,
+    dashTimer: 0,
+    dashCd: 0,
+    invulnTimer: 0,
+    checkpointX: 0.0,
   });
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const playerMathXRef = useRef<number>(0.4);
-  const playerDepthYRef = useRef<number>(12);
-  const playerFacingRef = useRef<number>(1);
-  const walkPhaseRef = useRef<number>(0);
-  const camMathXRef = useRef<number>(0);
-  const keysHeldRef = useRef<Set<string>>(new Set());
-  const touchDirXRef = useRef<number>(0);
-  const touchDirYRef = useRef<number>(0);
-
-  const solvedSegIdsRef = useRef<number[]>(solvedSegIds);
-  solvedSegIdsRef.current = solvedSegIds;
-  const altarIgnitedRef = useRef<boolean>(altarIgnited);
-  altarIgnitedRef.current = altarIgnited;
-  const activePuzzleIdRef = useRef<number | null>(activePuzzleId);
-  activePuzzleIdRef.current = activePuzzleId;
-  const nearTargetRef = useRef(nearTarget);
-  nearTargetRef.current = nearTarget;
-  const bubbleRef = useRef(bubble);
-  bubbleRef.current = bubble;
-
-  const activePuzzle = useMemo(
-    () => MATH_PUZZLES.find((p) => p.segId === activePuzzleId) ?? null,
-    [activePuzzleId]
-  );
-
-  // Live preview evaluator built from the hovered or chosen multiple-choice option!
-  const draftEvalRef = useRef<((x: number) => number) | null>(null);
-  const [hoveredChoiceIdx, setHoveredChoiceIdx] = useState<number | null>(null);
-  const previewChoiceIdx = hoveredChoiceIdx ?? selectedChoiceIdx;
-  if (activePuzzle && previewChoiceIdx !== null && activePuzzle.choices[previewChoiceIdx]) {
-    draftEvalRef.current = activePuzzle.choices[previewChoiceIdx].evalFn;
-  } else {
-    draftEvalRef.current = null;
-  }
-
-  const unlockedMaxX = 45.5;
-  const unlockedMaxXRef = useRef(unlockedMaxX);
-  unlockedMaxXRef.current = unlockedMaxX;
-
-  const nextUnsolvedSegId = useMemo(() => {
-    const found = MATH_SEGMENTS.find((s) => !solvedSegIds.includes(s.id));
-    return found ? found.id : null;
-  }, [solvedSegIds]);
-
-  const handleOpenPuzzle = useCallback((segId: number) => {
-    audioEngine.playUiClick();
-    setBubble(null);
-    setSolveError(null);
-    setHoveredChoiceIdx(null);
-    setWrongChoiceIndices([]);
-    const puzzle = MATH_PUZZLES.find((p) => p.segId === segId);
-    if (puzzle && solvedSegIdsRef.current.includes(segId)) {
-      const correctIdx = puzzle.choices.findIndex((c) => c.isCorrect);
-      setSelectedChoiceIdx(correctIdx >= 0 ? correctIdx : null);
-    } else {
-      setSelectedChoiceIdx(null);
-    }
-    setActivePuzzleId(segId);
-  }, []);
-
-  const handleSelectChoice = useCallback(
-    (choiceIdx: number) => {
-      if (!activePuzzle) return;
-      const choice = activePuzzle.choices[choiceIdx];
-      if (!choice) return;
-
-      setSelectedChoiceIdx(choiceIdx);
-
-      if (!choice.isCorrect) {
-        audioEngine.playUiClick();
-        setWrongChoiceIndices((prev) => (prev.includes(choiceIdx) ? prev : [...prev, choiceIdx]));
-        setSolveError(choice.wrongHint ?? 'Not quite — check the coordinates and try another option!');
-        return;
-      }
-
-      // Solved!
-      audioEngine.playMarigoldPickup(5);
-      setSolveError(null);
-      setHoveredChoiceIdx(null);
-      setSolvedSegIds((prev) => {
-        if (prev.includes(activePuzzle.segId)) return prev;
-        return [...prev, activePuzzle.segId];
-      });
-      const completedAll =
-        solvedSegIdsRef.current.length +
-          (solvedSegIdsRef.current.includes(activePuzzle.segId) ? 0 : 1) >=
-        MATH_SEGMENTS.length;
-      setBubble({
-        characterId: 'omar',
-        speakerName: `${activePuzzle.code} Forged!`,
-        speakerRole: completedAll ? 'All 6 Spans Restored' : 'Shattered Span Mended',
-        accentColor: activePuzzle.type === 'line' ? '#14B8A6' : '#F59E0B',
-        text: completedAll
-          ? `${activePuzzle.successNote} Every stone arch stands whole—only the Sky Altar at (44, 14) awaits its spark.`
-          : `${activePuzzle.successNote} Choose any remaining rune across the gorge to keep forging the bridge!`,
-        translation: completedAll
-          ? 'Sky Altar (44, 14) Ready'
-          : 'Path Mended ✓',
-      });
-      setActivePuzzleId(null);
-    },
-    [activePuzzle]
-  );
-
-  const handleInteract = useCallback(() => {
-    if (activePuzzleIdRef.current !== null) return;
-
-    if (bubbleRef.current) {
-      audioEngine.playUiClick();
-      setBubble(null);
-      return;
-    }
-
-    const target = nearTargetRef.current;
-    if (!target) return;
-
-    if (target.kind === 'omar') {
-      audioEngine.playUiClick();
-      const allDone = solvedSegIdsRef.current.length >= MATH_SEGMENTS.length;
-      setBubble({
-        characterId: 'omar',
-        speakerName: 'Omar Moatasem (Math Architect)',
-        speakerRole: 'Zócalo Gate (0, 0) · Sky-Bridge Blueprint',
-        accentColor: '#F59E0B',
-        text: allDone
-          ? 'You solved all 3 lines and 3 parabolas across the Pueblo canyon! Head up to Sky Altar (44, 14) to ignite the flame!'
-          : 'Use the crystal coordinates on the canyon grid to compute each slope (m, b) or parabola (a, h, k) and forge the bridge!',
-        translation: `Bridge Progress: ${solvedSegIdsRef.current.length} / 6 Equations Solved`,
-      });
-      return;
-    }
-
-    if (target.kind === 'beacon') {
-      handleOpenPuzzle(target.segId);
-      return;
-    }
-
-    if (target.kind === 'altar') {
-      if (solvedSegIdsRef.current.length < MATH_SEGMENTS.length) {
-        audioEngine.playUiClick();
-        setBubble({
-          characterId: 'omar',
-          speakerName: 'Sky Altar (44, 14)',
-          speakerRole: 'Bridge Incomplete',
-          accentColor: '#F59E0B',
-          text: 'Solve all 6 lines and parabolas to forge the Sky-Bridge up to the Altar!',
-        });
-        return;
-      }
-      audioEngine.playMarigoldPickup(6);
-      setAltarIgnited(true);
-      onCompleteDialogueQuest('math');
-      setBubble({
-        characterId: 'player',
-        speakerName: 'Don Cempa',
-        speakerRole: 'Sky Altar (44, 14) Ignited!',
-        accentColor: '#F59E0B',
-        text: 'Every line and parabola is solved! The Sky-Bridge glows bright across the Pueblo de los Muertos canyon!',
-        translation: 'Math Quest Complete ✓ (+120 Marigold Coins)',
-      });
-    }
-  }, [handleOpenPuzzle, onCompleteDialogueQuest]);
+  const keysRef = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
+  const touchHeldRef = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
+  const leftPtrIdRef = useRef<number | null>(null);
+  const rightPtrIdRef = useRef<number | null>(null);
+  const targetMathXRef = useRef<number | null>(null);
+  const sparksRef = useRef<SparkToken[]>(INITIAL_SPARKS.map((s) => ({ ...s })));
+  const solvedRef = useRef<number[]>(solvedSegIds);
+  solvedRef.current = solvedSegIds;
+  const activePuzzleRef = useRef<number | null>(activePuzzleSegId);
+  activePuzzleRef.current = activePuzzleSegId;
+  const previewChoiceIdxRef = useRef<number | null>(previewChoiceIdx);
+  previewChoiceIdxRef.current = previewChoiceIdx;
+  const victoryRef = useRef(victoryReached);
+  victoryRef.current = victoryReached;
+  const omarLineRef = useRef<string | null>(omarLine);
+  omarLineRef.current = omarLine;
+  const showCheatSheetRef = useRef(showCheatSheet);
+  showCheatSheetRef.current = showCheatSheet;
+  const chooseEqRef = useRef<(idx: number) => void>(() => {});
+  const lastActionTapRef = useRef<Record<string, number>>({});
+  const toastTimerRef = useRef<number | null>(null);
+  const lastEdgeHintRef = useRef(0);
+  const cameraXRef = useRef(3.2);
 
   useEffect(() => {
-    if (!bubble) return;
     audioEngine.speakDialogue(
-      bubble.text,
-      bubble.characterId === 'player' ? 262 : 295,
-      bubble.characterId === 'player' ? 0.96 : 1.0,
-      0.92,
-      npc.speechLang
+      'Bienvenido, Don Cempa! El Rey shattered my Golden Sky-Bridge over the Gorge of Cempasúchil. Forge three lines and three parabolas to reach the Sky Altar!',
+      295,
+      1.0,
+      0.96,
+      'en-US'
     );
-  }, [bubble, npc.speechLang]);
-
-  useEffect(() => {
     return () => {
       audioEngine.stopSpeech();
     };
   }, []);
 
-  // Keyboard listener (Escape closes active multiple-choice solver)
+  const unlockedMaxX = useMemo(() => {
+    let maxX = 0;
+    for (const seg of MATH_SEGMENTS) {
+      if (solvedSegIds.includes(seg.id)) {
+        maxX = Math.max(maxX, seg.xMax);
+      } else {
+        break;
+      }
+    }
+    return maxX;
+  }, [solvedSegIds]);
+
+  const unlockedMaxXRef = useRef(unlockedMaxX);
+  unlockedMaxXRef.current = unlockedMaxX;
+
+  const nextUnsolvedSeg = useMemo(
+    () => MATH_SEGMENTS.find((s) => !solvedSegIds.includes(s.id)) ?? null,
+    [solvedSegIds]
+  );
+  const nextUnsolvedSegRef = useRef(nextUnsolvedSeg);
+  nextUnsolvedSegRef.current = nextUnsolvedSeg;
+
+  const currentPuzzle = useMemo(
+    () => MATH_PUZZLES.find((p) => p.segId === activePuzzleSegId) ?? null,
+    [activePuzzleSegId]
+  );
+
+  const showQuickToast = useCallback((msg: string) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    setToastMsg(msg);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMsg(null);
+      toastTimerRef.current = null;
+    }, 2800);
+  }, []);
+  const showQuickToastRef = useRef(showQuickToast);
+  showQuickToastRef.current = showQuickToast;
+
+  const openForgeForSegment = useCallback((segId: number) => {
+    audioEngine.playUiClick();
+    targetMathXRef.current = null;
+    touchHeldRef.current.left = false;
+    touchHeldRef.current.right = false;
+    leftPtrIdRef.current = null;
+    rightPtrIdRef.current = null;
+    setOmarLine(null);
+    setActivePuzzleSegId(segId);
+    setPreviewChoiceIdx(null);
+    setPuzzleFeedback(null);
+  }, []);
+
+  const triggerJump = useCallback(() => {
+    const p = playerRef.current;
+    if (activePuzzleRef.current !== null) return;
+    setOmarLine(null);
+    if (p.onGround) {
+      p.vy = 11.8;
+      p.onGround = false;
+      audioEngine.playUiClick();
+    }
+  }, []);
+
+  const triggerDash = useCallback(() => {
+    const p = playerRef.current;
+    if (activePuzzleRef.current !== null) return;
+    setOmarLine(null);
+    if (p.dashCd <= 0) {
+      p.dashTimer = 0.22;
+      p.dashCd = 0.75;
+      p.invulnTimer = Math.max(p.invulnTimer, 0.28);
+      audioEngine.playUiClick();
+    }
+  }, []);
+
+  // Keyboard support + blur input reset (never swallow directional keys or kill multi-touch!)
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (activePuzzleIdRef.current !== null) {
-        if (e.code === 'Escape') {
+    const onDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      // Always record directional keys so holding movement right as Forge closes works instantly
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        keysRef.current.left = true;
+        targetMathXRef.current = null;
+        if (activePuzzleRef.current === null) setOmarLine(null);
+      }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        keysRef.current.right = true;
+        targetMathXRef.current = null;
+        if (activePuzzleRef.current === null) setOmarLine(null);
+      }
+
+      if (e.code === 'Escape') {
+        if (activePuzzleRef.current !== null) {
           e.preventDefault();
-          setActivePuzzleId(null);
-          setSolveError(null);
+          setActivePuzzleSegId(null);
+          setPreviewChoiceIdx(null);
+          return;
+        }
+        if (showCheatSheetRef.current) {
+          e.preventDefault();
+          setShowCheatSheet(false);
+          return;
+        }
+        if (omarLineRef.current) {
+          e.preventDefault();
+          setOmarLine(null);
+          return;
+        }
+      }
+
+      if (activePuzzleRef.current !== null) {
+        const digitMap: Record<string, number> = {
+          Digit1: 0,
+          Numpad1: 0,
+          Digit2: 1,
+          Numpad2: 1,
+          Digit3: 2,
+          Numpad3: 2,
+          Digit4: 3,
+          Numpad4: 3,
+        };
+        if (e.code in digitMap && !e.repeat) {
+          e.preventDefault();
+          chooseEqRef.current(digitMap[e.code]);
         }
         return;
       }
 
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
-        e.preventDefault();
+      if (target && target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) {
+        target.blur();
       }
-      keysHeldRef.current.add(e.code);
 
-      if (e.code === 'KeyE' || e.code === 'Enter') {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
         e.preventDefault();
-        handleInteract();
+        triggerJump();
+      }
+      if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyK') && !e.repeat) {
+        triggerDash();
+      }
+      if ((e.code === 'KeyE' || e.code === 'Enter') && !e.repeat) {
+        if (omarLineRef.current && e.code === 'Enter') {
+          e.preventDefault();
+          setOmarLine(null);
+        } else if (nextUnsolvedSegRef.current) {
+          e.preventDefault();
+          openForgeForSegment(nextUnsolvedSegRef.current.id);
+        } else if (omarLineRef.current) {
+          e.preventDefault();
+          setOmarLine(null);
+        }
       }
     };
-
-    const onKeyUp = (e: KeyboardEvent) => {
-      keysHeldRef.current.delete(e.code);
+    const onUp = (e: KeyboardEvent) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = false;
     };
-
-    const onBlur = () => {
-      keysHeldRef.current.clear();
-      touchDirXRef.current = 0;
-      touchDirYRef.current = 0;
+    const clearHeld = () => {
+      keysRef.current.left = false;
+      keysRef.current.right = false;
+      touchHeldRef.current.left = false;
+      touchHeldRef.current.right = false;
+      leftPtrIdRef.current = null;
+      rightPtrIdRef.current = null;
+      targetMathXRef.current = null;
     };
-
-    window.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('blur', onBlur);
+    const onWindowPointerEnd = (e: PointerEvent) => {
+      if (leftPtrIdRef.current !== null && e.pointerId === leftPtrIdRef.current) {
+        leftPtrIdRef.current = null;
+        touchHeldRef.current.left = false;
+      }
+      if (rightPtrIdRef.current !== null && e.pointerId === rightPtrIdRef.current) {
+        rightPtrIdRef.current = null;
+        touchHeldRef.current.right = false;
+      }
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('blur', clearHeld);
+    window.addEventListener('pointerup', onWindowPointerEnd);
+    window.addEventListener('pointercancel', onWindowPointerEnd);
     return () => {
-      window.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('blur', clearHeld);
+      window.removeEventListener('pointerup', onWindowPointerEnd);
+      window.removeEventListener('pointercancel', onWindowPointerEnd);
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
-  }, [handleInteract]);
+  }, [triggerJump, triggerDash, openForgeForSegment]);
 
-  // ============================================================================
-  // 2D PUEBLO DE LOS MUERTOS SKY-BRIDGE CANVAS LOOP
-  // ============================================================================
+  // Main 60fps Canvas Platformer + Live Curve Preview Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    let logicalW = 640;
-    let logicalH = 360;
-    let currentDpr = 1;
-    let cachedSkyGrad: CanvasGradient | null = null;
-
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      currentDpr = Math.min(window.devicePixelRatio || 1, 2);
-      logicalW = Math.max(320, Math.round(rect.width));
-      logicalH = Math.max(220, Math.round(rect.height));
-      canvas.width = Math.round(logicalW * currentDpr);
-      canvas.height = Math.round(logicalH * currentDpr);
-      const sky = ctx.createLinearGradient(0, 0, 0, logicalH);
-      sky.addColorStop(0, '#0D071D');
-      sky.addColorStop(0.55, '#1E113B');
-      sky.addColorStop(1, '#311548');
-      cachedSkyGrad = sky;
-    };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
-
     let rafId = 0;
-    let lastNow = performance.now();
-    const startMs = lastNow;
+    let last = performance.now();
+    const start = last;
+    let lastHudSync = 0;
 
-    const papelColors = ['#F59E0B', '#EC4899', '#14B8A6', '#A855F7', '#FACC15'];
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = (now - start) / 1000;
 
-    const tick = () => {
-      const now = performance.now();
-      const dt = Math.min(0.05, (now - lastNow) / 1000);
-      lastNow = now;
-      const t = (now - startMs) / 1000;
-
-      const w = logicalW;
-      const h = logicalH;
-
-      ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-
-      const pxPerMathX = Math.max(24, Math.min(44, w / 21));
-      const viewMathSpanX = w / pxPerMathX;
-      const baseZeroY = h * 0.78;
-      const pxPerMathY = Math.max(10, Math.min(22, (h * 0.56) / 18));
-
-      const toScreenX = (mx: number) => (mx - camMathXRef.current) * pxPerMathX + w * 0.14;
-      const toScreenY = (my: number) => baseZeroY - my * pxPerMathY;
-
-      // 4-Way Movement
-      const isSolving = activePuzzleIdRef.current !== null;
-      let moveX = isSolving ? 0 : touchDirXRef.current;
-      let moveY = isSolving ? 0 : touchDirYRef.current;
-      if (!isSolving) {
-        if (keysHeldRef.current.has('KeyA') || keysHeldRef.current.has('ArrowLeft')) moveX -= 1;
-        if (keysHeldRef.current.has('KeyD') || keysHeldRef.current.has('ArrowRight')) moveX += 1;
-        if (keysHeldRef.current.has('KeyW') || keysHeldRef.current.has('ArrowUp')) moveY -= 1;
-        if (keysHeldRef.current.has('KeyS') || keysHeldRef.current.has('ArrowDown')) moveY += 1;
-      }
-
-      moveX = Math.max(-1, Math.min(1, moveX));
-      moveY = Math.max(-1, Math.min(1, moveY));
-      const mag = Math.hypot(moveX, moveY);
-      if (mag > 1) {
-        moveX /= mag;
-        moveY /= mag;
-      }
-
-      const moving = Math.abs(moveX) > 0.05 || Math.abs(moveY) > 0.05;
-      if (moving) {
-        if (Math.abs(moveX) > 0.05) {
-          playerFacingRef.current = moveX > 0 ? 1 : -1;
-        }
-        playerMathXRef.current = Math.max(
-          -1.8,
-          Math.min(unlockedMaxXRef.current, playerMathXRef.current + moveX * 6.8 * dt)
-        );
-        playerDepthYRef.current = Math.max(
-          -20,
-          Math.min(34, playerDepthYRef.current + moveY * 95 * dt)
-        );
-        walkPhaseRef.current += dt * 11;
-      }
-
-      const focusPuzzle =
-        activePuzzleIdRef.current !== null
-          ? MATH_SEGMENTS.find((s) => s.id === activePuzzleIdRef.current)
-          : null;
-      const targetCamMathX = focusPuzzle
-        ? Math.max(-1.5, Math.min(46 - viewMathSpanX * 0.72, focusPuzzle.xMin - 2.2))
-        : Math.max(-1.5, Math.min(46.5 - viewMathSpanX * 0.78, playerMathXRef.current - viewMathSpanX * 0.28));
-      camMathXRef.current += (targetCamMathX - camMathXRef.current) * Math.min(1, 7 * dt);
-
-      // Nearest interactive check
-      const pmx = playerMathXRef.current;
-      let detected:
-        | { kind: 'omar' }
-        | { kind: 'beacon'; segId: number }
-        | { kind: 'altar' }
-        | null = null;
-
-      let closestSegId: number | null = null;
-      let closestBeaconDist = 2.3;
-      for (const s of MATH_SEGMENTS) {
-        const d = Math.abs(pmx - (s.xMin + 0.8));
-        if (d < closestBeaconDist) {
-          closestBeaconDist = d;
-          closestSegId = s.id;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 10 && rect.height > 10) {
+        const tw = Math.round(rect.width * dpr);
+        const th = Math.round(rect.height * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw;
+          canvas.height = th;
         }
       }
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
 
-      if (Math.abs(pmx - 44) < 2.6) {
-        detected = { kind: 'altar' };
-      } else if (closestSegId !== null) {
-        detected = { kind: 'beacon', segId: closestSegId };
-      } else if (Math.abs(pmx - 0) < 2.0) {
-        detected = { kind: 'omar' };
-      }
+      const p = playerRef.current;
+      const maxX = unlockedMaxXRef.current;
 
-      const prevNear = nearTargetRef.current;
-      const changed =
-        prevNear?.kind !== detected?.kind ||
-        (prevNear?.kind === 'beacon' &&
-          detected?.kind === 'beacon' &&
-          prevNear.segId !== detected.segId);
-      if (changed) {
-        nearTargetRef.current = detected;
-        setNearTarget(detected);
-      }
+      // Update Player Physics if no equation modal is blocking
+      if (activePuzzleRef.current === null && !victoryRef.current) {
+        const rightHeld = keysRef.current.right || touchHeldRef.current.right;
+        const leftHeld = keysRef.current.left || touchHeldRef.current.left;
+        let dir = (rightHeld ? 1 : 0) - (leftHeld ? 1 : 0);
+        if (dir === 0 && targetMathXRef.current !== null) {
+          const dx = targetMathXRef.current - p.x;
+          if (Math.abs(dx) > 0.14) dir = dx > 0 ? 1 : -1;
+          else targetMathXRef.current = null;
+        }
+        if (p.dashTimer > 0) {
+          dir = p.facing;
+        }
+        const speed = p.dashTimer > 0 ? 12.5 : 5.4;
+        p.dashTimer = Math.max(0, p.dashTimer - dt);
+        p.dashCd = Math.max(0, p.dashCd - dt);
+        p.invulnTimer = Math.max(0, p.invulnTimer - dt);
 
-      // ====== RENDER PUEBLO DE LOS MUERTOS CANYON SETTING ======
-      ctx.clearRect(0, 0, w, h);
+        if (dir !== 0) {
+          p.facing = dir > 0 ? 1 : -1;
+          p.moving = true;
+          p.walkPhase += dt * (p.dashTimer > 0 ? 22 : 12);
+          let nextX = Math.max(-2.2, Math.min(44.2, p.x + dir * speed * dt));
+          const frontierLimit = maxX === 0 ? 1.45 : maxX + 0.88;
+          // Prevent walking straight off an unforged chasm edge when grounded, with clear prompt
+          if (p.onGround && dir > 0 && maxX < 44 && nextX > frontierLimit) {
+            nextX = Math.min(nextX, frontierLimit);
+            targetMathXRef.current = null;
+            if (now - lastEdgeHintRef.current > 2400 && nextUnsolvedSegRef.current) {
+              lastEdgeHintRef.current = now;
+              const ns = nextUnsolvedSegRef.current;
+              showQuickToastRef.current(`Chasm ahead! Tap Forge ${ns.code} (${ns.xMin}→${ns.xMax}) or press E!`);
+            }
+          }
+          p.x = nextX;
+        } else {
+          p.moving = false;
+        }
 
-      // 1. Twilight Día de los Muertos Sky
-      ctx.fillStyle = cachedSkyGrad ?? '#0D071D';
-      ctx.fillRect(0, 0, w, h);
+        // Check ground support: Generous Gate Terrace (-2.4..1.75), Stone Anchor piers, and solved beams
+        const onStartPier = p.x >= -2.4 && p.x <= 1.75;
+        const onAnchorPier = MATH_CONNECTION_POINTS.some(
+          (pt) => pt.x <= maxX + 0.88 && Math.abs(p.x - pt.x) <= 1.15
+        );
+        const seg = getMathSegmentAt(Math.max(0, p.x));
+        const segSolved = seg ? solvedRef.current.includes(seg.id) : false;
+        const hasGround = onStartPier || onAnchorPier || (segSolved && p.x >= 0 && p.x <= maxX + 0.88);
+        const surfaceY = p.x <= 0 ? 0 : evalMathPathY(Math.min(44, Math.max(0, p.x)));
 
-      // Stepped Pixel Harvest Moon
-      const moonX = w * 0.84 - camMathXRef.current * 2.5;
-      const moonY = h * 0.17;
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
-      ctx.fillRect(moonX - 38, moonY - 38, 76, 76);
-      ctx.fillStyle = '#FEF08A';
-      ctx.fillRect(moonX - 22, moonY - 22, 44, 44);
-      ctx.fillStyle = '#FDE047';
-      ctx.fillRect(moonX - 18, moonY - 18, 36, 36);
+        if (!p.onGround || !hasGround) {
+          p.vy -= 26 * dt;
+          p.y += p.vy * dt;
+          if (hasGround && p.vy <= 0 && p.y <= surfaceY + 0.25 && p.y >= surfaceY - 1.6) {
+            p.y = surfaceY;
+            p.vy = 0;
+            p.onGround = true;
+          }
+        } else {
+          p.y = surfaceY;
+          p.vy = 0;
+        }
 
-      // Crisp Pixel Stars
-      for (let s = 0; s < 36; s++) {
-        const sx = Math.floor((((s * 197 - camMathXRef.current * 6) % w) + w) % w);
-        const sy = Math.floor((s * 53) % (baseZeroY * 0.65));
-        const tw = 0.4 + 0.55 * Math.sin(t * 2 + s);
-        ctx.fillStyle = `rgba(254, 240, 138, ${tw.toFixed(2)})`;
-        ctx.fillRect(sx, sy, (s % 2) + 2, (s % 2) + 2);
-      }
+        // Respawn at last solved checkpoint if player leaps into canyon abyss
+        if (p.y < -3.5) {
+          targetMathXRef.current = null;
+          p.x = Math.max(0.2, Math.min(p.checkpointX, maxX));
+          p.y = evalMathPathY(Math.max(0, p.x)) + 0.35;
+          p.vy = 0;
+          p.onGround = true;
+          setHearts((prev) => Math.max(1, prev - 1));
+        }
 
-      // 2. Parallax Pueblo Cliffside Haciendas & Adobe Towers
-      for (let b = 0; b < 14; b++) {
-        const bx = Math.floor(((b * 165 - camMathXRef.current * 14) % (w + 320)) - 120);
-        const bh = 58 + ((b * 37) % 72);
-        const bw = 92 + ((b * 23) % 44);
-        const by = baseZeroY + 26 - bh;
-        ctx.fillStyle = b % 2 === 0 ? '#180D30' : '#211240';
-        ctx.fillRect(bx, by, bw, bh);
-        // Stepped hacienda roof trim
-        ctx.fillStyle = '#3B1E66';
-        ctx.fillRect(bx - 4, by, bw + 8, 6);
-        // Warm candlelit windows
-        ctx.fillStyle = '#F59E0B';
-        for (let wy = by + 16; wy < baseZeroY; wy += 22) {
-          for (let wx = bx + 14; wx < bx + bw - 18; wx += 24) {
-            ctx.fillRect(wx, wy, 8, 10);
+        // Update checkpoint when passing an anchor
+        for (const pt of MATH_CONNECTION_POINTS) {
+          if (pt.x <= maxX + 0.2 && Math.abs(p.x - pt.x) < 0.7) {
+            p.checkpointX = pt.x;
           }
         }
+
+        // Collect Aerial Marigold Sparks
+        for (const sp of sparksRef.current) {
+          if (sp.collected) continue;
+          const sy = evalMathPathY(sp.x) + sp.yOffset;
+          if (Math.hypot(p.x - sp.x, p.y + 0.9 - sy) < 1.35) {
+            sp.collected = true;
+            audioEngine.playMarigoldPickup(1);
+            setSparksCollected((c) => c + 1);
+          }
+        }
+
+        // Check Eclipse Gorge Hazard Collisions
+        if (p.invulnTimer <= 0 && maxX >= 8) {
+          for (const hz of GORGE_HAZARDS) {
+            if (hz.baseX > maxX) continue;
+            const hx = hz.baseX + Math.sin(t * hz.speed + hz.phase) * hz.range;
+            const hy = evalMathPathY(Math.min(44, Math.max(0, hx))) + hz.baseYOffset + Math.cos(t * 3 + hz.phase) * 0.45;
+            if (Math.hypot(p.x - hx, p.y + 0.8 - hy) < 1.1) {
+              p.invulnTimer = 1.25;
+              p.vy = 6.5;
+              p.onGround = false;
+              setHearts((prev) => {
+                if (prev <= 1) {
+                  // Respawn at checkpoint with refreshed shields
+                  p.x = p.checkpointX;
+                  p.y = evalMathPathY(p.x);
+                  p.vy = 0;
+                  p.onGround = true;
+                  return 3;
+                }
+                return prev - 1;
+              });
+              break;
+            }
+          }
+        }
+
+        // Reach Sky Altar at (44, 14) with all 6 spans forged
+        if (solvedRef.current.length >= 6 && p.x >= 42.5 && p.onGround) {
+          victoryRef.current = true;
+          setVictoryReached(true);
+          audioEngine.playRelicUnlock();
+          audioEngine.speakDialogue(
+            'Extraordinary! All six piecewise beams reunite Gate (0,0) with Sky Altar (44,14)!',
+            295,
+            1.0,
+            0.96,
+            'en-US'
+          );
+        }
       }
 
-      // 3. Festive Papel Picado Banners overhead
-      ctx.save();
-      ctx.strokeStyle = '#090612';
-      ctx.lineWidth = 2;
-      const cordY = 26;
-      ctx.beginPath();
-      ctx.moveTo(0, cordY);
-      ctx.lineTo(w, cordY);
-      ctx.stroke();
-      for (let fx = 18; fx < w; fx += 44) {
-        const idx = Math.floor((fx + camMathXRef.current * 18) / 44);
-        const sway = Math.sin(t * 2.5 + idx) * 2.5;
-        ctx.fillStyle = papelColors[Math.abs(idx) % papelColors.length];
-        ctx.strokeStyle = '#090612';
-        ctx.lineWidth = 2;
-        ctx.fillRect(fx + sway, cordY, 26, 20);
-        ctx.strokeRect(fx + sway, cordY, 26, 20);
-        ctx.fillStyle = '#090612';
-        ctx.fillRect(fx + 9 + sway, cordY + 7, 8, 6);
+      // Sync position HUD every ~120ms
+      if (now - lastHudSync > 120) {
+        lastHudSync = now;
+        setMathPosHud({ x: p.x, y: p.y });
       }
-      ctx.restore();
 
-      // 4. Pueblo Coordinate Grid
+      // Camera smooth follow
+      const pxPerMathX = Math.max(18, Math.min(34, w / 14.5));
+      const pxPerMathY = pxPerMathX * 1.1;
+      const targetCamX = Math.max(4.5, Math.min(40.5, p.x + 2.2));
+      cameraXRef.current += (targetCamX - cameraXRef.current) * Math.min(1, dt * 6);
+
+      const toScreenX = (mx: number) => w * 0.36 + (mx - cameraXRef.current) * pxPerMathX;
+      const toScreenY = (my: number) => h * 0.78 - my * pxPerMathY;
+
       ctx.save();
-      [0, 2, 6, 10, 14, 16].forEach((gy) => {
+      ctx.scale(dpr, dpr);
+
+      // Night Fiesta Sky Gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#090418');
+      sky.addColorStop(0.6, '#1D0F38');
+      sky.addColorStop(1, '#31133E');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Parallax Stars
+      for (let i = 0; i < 40; i++) {
+        const sx = ((i * 173 - cameraXRef.current * 4) % w + w) % w;
+        const sy = ((i * 61) % (h * 0.55));
+        ctx.fillStyle = i % 3 === 0 ? '#FEF08A' : 'rgba(255,255,255,0.55)';
+        ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+      }
+
+      // Gorge Grid Lines (Subtle coordinate reference)
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.08)';
+      for (let gx = 0; gx <= 46; gx += 4) {
+        const sx = toScreenX(gx);
+        if (sx < -20 || sx > w + 20) continue;
+        ctx.beginPath();
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= 18; gy += 2) {
         const sy = toScreenY(gy);
-        ctx.strokeStyle = gy === 0 ? 'rgba(251, 191, 36, 0.65)' : 'rgba(253, 224, 71, 0.14)';
-        ctx.lineWidth = gy === 0 ? 3 : 1;
+        if (sy < -20 || sy > h + 20) continue;
         ctx.beginPath();
         ctx.moveTo(0, sy);
         ctx.lineTo(w, sy);
         ctx.stroke();
-
-        ctx.fillStyle = '#090612';
-        ctx.fillRect(6, sy - 14, 34, 14);
-        ctx.fillStyle = '#FDE047';
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(`y=${gy}`, 9, sy - 3);
-      });
-
-      [0, 4, 8, 14, 20, 24, 28, 32, 36, 40, 44].forEach((gx) => {
-        const sx = toScreenX(gx);
-        if (sx < -40 || sx > w + 40) return;
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.15)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(sx, 50);
-        ctx.lineTo(sx, baseZeroY + 26);
-        ctx.stroke();
-
-        ctx.fillStyle = '#090612';
-        ctx.fillRect(sx - 18, baseZeroY + 42, 36, 15);
-        ctx.fillStyle = '#99F6E4';
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`x=${gx}`, sx, baseZeroY + 53);
-      });
-      ctx.restore();
-
-      // 5. Cobblestone Zócalo Ground Floor & Marigold Candle Bushes
-      ctx.fillStyle = '#251742';
-      ctx.fillRect(0, baseZeroY + 26, w, h - (baseZeroY + 26));
-      ctx.fillStyle = '#D99B26';
-      ctx.fillRect(0, baseZeroY + 26, w, 4);
-      ctx.fillStyle = '#090612';
-      ctx.fillRect(0, baseZeroY + 24, w, 3);
-
-      for (let gx = -2; gx <= 46; gx += 4) {
-        const sx = toScreenX(gx);
-        if (sx < -40 || sx > w + 40) continue;
-        // Stepped marigold bush + candle lantern
-        ctx.fillStyle = '#15803D';
-        ctx.fillRect(sx - 10, baseZeroY + 14, 20, 10);
-        ctx.fillStyle = '#F59E0B';
-        ctx.fillRect(sx - 8, baseZeroY + 11, 6, 6);
-        ctx.fillRect(sx + 2, baseZeroY + 12, 6, 5);
-        ctx.fillStyle = '#FDE047';
-        ctx.fillRect(sx - 2, baseZeroY + 8, 4, 6);
       }
 
-      // 6. Pueblo Sky-Bridge Segments (Solved Masonry vs Fogged Blueprint)
-      MATH_SEGMENTS.forEach((seg) => {
-        const isSolved = solvedSegIdsRef.current.includes(seg.id);
-        const startSX = toScreenX(seg.xMin);
-        const endSX = toScreenX(seg.xMax);
+      // Draw Gorge Lava Floor far below
+      const lavaY = toScreenY(-2.4);
+      ctx.fillStyle = '#7C2D12';
+      ctx.fillRect(0, lavaY, w, h - lavaY + 20);
+      ctx.fillStyle = '#F97316';
+      ctx.fillRect(0, lavaY, w, 4);
 
-        if (isSolved) {
-          ctx.save();
-          // Golden/Teal stone arch pillars
-          for (let px = seg.xMin; px <= seg.xMax; px += 4) {
-            const sx = toScreenX(px);
-            const sy = toScreenY(evalMathPathY(px));
-            ctx.fillStyle = '#2B2144';
-            ctx.fillRect(sx - 4, sy + 4, 8, baseZeroY + 24 - (sy + 4));
-            ctx.strokeStyle = '#090612';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(sx - 4, sy + 4, 8, baseZeroY + 24 - (sy + 4));
-          }
-
-          // Dark pixel outline casing
-          ctx.strokeStyle = '#090612';
-          ctx.lineWidth = 11;
-          ctx.lineCap = 'square';
-          ctx.beginPath();
-          for (let i = 0; i <= 28; i++) {
-            const mx = seg.xMin + ((seg.xMax - seg.xMin) * i) / 28;
-            const sx = toScreenX(mx);
-            const sy = toScreenY(evalMathPathY(mx));
-            if (i === 0) ctx.moveTo(sx, sy);
-            else ctx.lineTo(sx, sy);
-          }
-          ctx.stroke();
-
-          // Luminous bridge core
-          ctx.strokeStyle = seg.color;
-          ctx.lineWidth = 6;
-          ctx.beginPath();
-          for (let i = 0; i <= 28; i++) {
-            const mx = seg.xMin + ((seg.xMax - seg.xMin) * i) / 28;
-            const sx = toScreenX(mx);
-            const sy = toScreenY(evalMathPathY(mx));
-            if (i === 0) ctx.moveTo(sx, sy);
-            else ctx.lineTo(sx, sy);
-          }
-          ctx.stroke();
-
-          // Pixel Plaque showing solved equation
-          const midX = (seg.xMin + seg.xMax) / 2;
-          const midSY = toScreenY(evalMathPathY(midX)) - 28;
-          ctx.font = 'bold 11px monospace';
-          const labelTxt = `${seg.code}: ${seg.equation}`;
-          const lw = ctx.measureText(labelTxt).width + 16;
-          ctx.fillStyle = '#19122B';
-          ctx.fillRect(toScreenX(midX) - lw / 2, midSY - 14, lw, 22);
-          ctx.strokeStyle = '#090612';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(toScreenX(midX) - lw / 2, midSY - 14, lw, 22);
-          ctx.strokeStyle = seg.color;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(toScreenX(midX) - lw / 2 + 2, midSY - 12, lw - 4, 18);
-          ctx.fillStyle = '#FAF5EE';
-          ctx.textAlign = 'center';
-          ctx.fillText(labelTxt, toScreenX(midX), midSY + 1);
-          ctx.restore();
-        } else {
-          // Foggy Uncharted Canyon Gap
-          ctx.save();
-          ctx.fillStyle = 'rgba(43, 21, 75, 0.42)';
-          ctx.fillRect(startSX, 52, endSX - startSX, baseZeroY - 28);
-          ctx.strokeStyle = 'rgba(217, 155, 38, 0.32)';
-          ctx.setLineDash([6, 6]);
-          ctx.strokeRect(startSX, 52, endSX - startSX, baseZeroY - 28);
-          ctx.setLineDash([]);
-
-          const midSX = (startSX + endSX) / 2;
-          ctx.fillStyle = '#19122B';
-          ctx.fillRect(midSX - 62, baseZeroY * 0.42, 124, 36);
-          ctx.strokeStyle = '#090612';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(midSX - 62, baseZeroY * 0.42, 124, 36);
-          ctx.fillStyle = '#FDE047';
-          ctx.font = 'bold 10.5px monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(`??? ${seg.code} UNCHARTED`, midSX, baseZeroY * 0.42 + 15);
-          ctx.fillStyle = '#CBD5E1';
-          ctx.font = '10px monospace';
-          ctx.fillText(`${seg.domainText}`, midSX, baseZeroY * 0.42 + 29);
-          ctx.restore();
-        }
-      });
-
-      // 7. LIVE EQUATION TRIAL CURVE (plotted directly from player's typed numbers!)
-      if (activePuzzleIdRef.current !== null && draftEvalRef.current) {
-        const seg = MATH_SEGMENTS.find((s) => s.id === activePuzzleIdRef.current);
-        const evalTrial = draftEvalRef.current;
-        if (seg) {
-          ctx.save();
-          ctx.setLineDash([8, 6]);
-          ctx.strokeStyle = '#FDE047';
-          ctx.lineWidth = 4;
-          ctx.beginPath();
-          for (let i = 0; i <= 28; i++) {
-            const mx = seg.xMin + ((seg.xMax - seg.xMin) * i) / 28;
-            const rawY = evalTrial(mx);
-            const clampedY = Math.max(-4, Math.min(22, rawY));
-            const sy = toScreenY(clampedY);
-            if (i === 0) ctx.moveTo(toScreenX(mx), sy);
-            else ctx.lineTo(toScreenX(mx), sy);
-          }
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          const endY = Math.max(-4, Math.min(22, evalTrial(seg.xMax)));
-          ctx.fillStyle = '#FDE047';
-          ctx.strokeStyle = '#090612';
-          ctx.lineWidth = 2;
-          ctx.fillRect(toScreenX(seg.xMax) - 6, toScreenY(endY) - 6, 12, 12);
-          ctx.strokeRect(toScreenX(seg.xMax) - 6, toScreenY(endY) - 6, 12, 12);
-          ctx.restore();
-        }
-      }
-
-      // 8. Pixel Diamond Crystals & Coordinate Clues
-      MATH_CONNECTION_POINTS.forEach((pt, idx) => {
-        const sx = toScreenX(pt.x);
-        const sy = toScreenY(pt.y);
-        if (sx < -60 || sx > w + 60) return;
-
-        const bob = Math.sin(t * 4 + idx) * 2.5;
-        ctx.save();
-        ctx.translate(sx, sy + bob);
-        ctx.fillStyle = '#090612';
-        ctx.beginPath();
-        ctx.moveTo(0, -12);
-        ctx.lineTo(10, 0);
-        ctx.lineTo(0, 12);
-        ctx.lineTo(-10, 0);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = pt.x === 44 ? '#F59E0B' : '#38BDF8';
-        ctx.beginPath();
-        ctx.moveTo(0, -8);
-        ctx.lineTo(7, 0);
-        ctx.lineTo(0, 8);
-        ctx.lineTo(-7, 0);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        // Coordinate Badge
-        ctx.fillStyle = '#19122B';
+      // Draw Western Gate Terrace (-2.4 to 1.75) so Omar & Don Cempa have ample runway!
+      const terraceLeft = toScreenX(-2.4);
+      const terraceRight = toScreenX(1.75);
+      const terraceY = toScreenY(0);
+      if (terraceRight > -20 && terraceLeft < w + 20) {
+        ctx.fillStyle = '#1E1B4B';
+        ctx.fillRect(terraceLeft, terraceY, terraceRight - terraceLeft, h - terraceY);
         ctx.strokeStyle = '#090612';
         ctx.lineWidth = 2;
-        ctx.fillRect(sx - 30, sy + 14, 60, 17);
-        ctx.strokeRect(sx - 30, sy + 14, 60, 17);
-        ctx.fillStyle = '#FDE047';
-        ctx.font = 'bold 10.5px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`(${pt.x}, ${pt.y})`, sx, sy + 26);
-      });
-
-      // 9. Stepped Pixel Survey Beacons (all 6 runes accessible in any order)
-      MATH_SEGMENTS.forEach((seg) => {
-        const isSolved = solvedSegIdsRef.current.includes(seg.id);
-
-        const bx = seg.xMin + 0.8;
-        const bsx = toScreenX(bx);
-        const bsy = toScreenY(evalMathPathY(bx));
-        const bob = !isSolved ? Math.sin(t * 4.5 + seg.id) * 3.5 : 0;
-
-        ctx.save();
-        ctx.translate(bsx, bsy - 28 + bob);
-        ctx.fillStyle = '#090612';
-        ctx.fillRect(-17, -17, 34, 34);
-        ctx.fillStyle = isSolved ? '#10B981' : '#F59E0B';
-        ctx.fillRect(-14, -14, 28, 28);
-        ctx.fillStyle = '#090612';
-        ctx.font = 'bold 12px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(isSolved ? '✓' : seg.code, 0, 5);
-        ctx.restore();
-      });
-
-      // 10. Omar at Gate (0, 0)
-      drawOmarPixel2D(
-        ctx,
-        toScreenX(-0.5),
-        toScreenY(0) - 34,
-        0.86,
-        nearTargetRef.current?.kind === 'omar',
-        solvedSegIdsRef.current.length >= MATH_SEGMENTS.length,
-        t
-      );
-
-      // 11. Calavera Sky Altar at (44, 14)
-      {
-        const allSpansReady = solvedSegIdsRef.current.length >= MATH_SEGMENTS.length;
-        const ax = toScreenX(44);
-        const ay = toScreenY(14);
-        ctx.save();
-        ctx.translate(ax, ay);
-        ctx.fillStyle = '#090612';
-        ctx.fillRect(-26, -34, 52, 34);
-        ctx.fillStyle = altarIgnitedRef.current ? '#065F46' : allSpansReady ? '#2B2144' : '#1E1538';
-        ctx.fillRect(-23, -31, 46, 28);
-        ctx.fillStyle = allSpansReady ? '#D99B26' : '#64748B';
-        ctx.fillRect(-23, -31, 46, 4);
-        ctx.fillStyle = altarIgnitedRef.current ? '#34D399' : allSpansReady ? '#FBBF24' : '#64748B';
-        ctx.fillRect(-8, -52 + (allSpansReady ? Math.sin(t * 8) * 2 : 0), 16, 16);
-        ctx.fillStyle = allSpansReady ? '#FDE047' : '#CBD5E1';
-        ctx.font = 'bold 10.5px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('SKY ALTAR (44,14)', 0, -64);
-        ctx.restore();
+        ctx.strokeRect(terraceLeft, terraceY, terraceRight - terraceLeft, h - terraceY);
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(terraceLeft - 2, terraceY - 4, terraceRight - terraceLeft + 4, 8);
       }
 
-      // 12. 2D Pixel Don Cempa
-      const playerGridY =
-        playerMathXRef.current <= 0
-          ? 0
-          : solvedSegIdsRef.current.some((id) => {
-                const seg = getMathSegmentAt(playerMathXRef.current);
-                return seg && seg.id === id;
-              })
-            ? evalMathPathY(playerMathXRef.current)
-            : (() => {
-                const seg = getMathSegmentAt(Math.min(44, playerMathXRef.current));
-                return seg ? evalMathPathY(seg.xMin) : 0;
-              })();
+      // Draw Stone Piers at each connection point
+      for (const pt of MATH_CONNECTION_POINTS) {
+        const sx = toScreenX(pt.x);
+        const sy = toScreenY(pt.y);
+        if (sx < -50 || sx > w + 50) continue;
 
-      const depthNorm = (playerDepthYRef.current + 20) / 54;
-      const pScale = 0.8 + depthNorm * 0.14;
-      drawDonCempaPixel2D(
-        ctx,
-        toScreenX(playerMathXRef.current),
-        toScreenY(playerGridY) - 42 + playerDepthYRef.current,
-        pScale,
-        playerFacingRef.current,
-        walkPhaseRef.current,
-        moving,
-        Boolean(bubbleRef.current?.characterId === 'player'),
-        t
-      );
-
-      // 13. Prompt Plaque
-      const activeT = nearTargetRef.current;
-      if (activeT && activePuzzleIdRef.current === null) {
-        const promptMX =
-          activeT.kind === 'omar'
-            ? -0.5
-            : activeT.kind === 'altar'
-              ? 44
-              : (MATH_SEGMENTS.find((s) => s.id === activeT.segId)?.xMin ?? 0) + 0.8;
-        const promptMY =
-          activeT.kind === 'omar'
-            ? 0
-            : activeT.kind === 'altar'
-              ? 14
-              : evalMathPathY(promptMX);
-        const promptText =
-          activeT.kind === 'omar'
-            ? 'Speak with Omar'
-            : activeT.kind === 'altar'
-              ? altarIgnitedRef.current
-                ? 'Sky Altar Lit!'
-                : 'Ignite Sky Altar'
-              : solvedSegIdsRef.current.includes(activeT.segId)
-                ? `Review ${MATH_SEGMENTS.find((s) => s.id === activeT.segId)?.code}`
-                : `Forge ${MATH_SEGMENTS.find((s) => s.id === activeT.segId)?.code}`;
-
-        const psx = toScreenX(promptMX);
-        const psy = toScreenY(promptMY) - 98 + Math.sin(t * 5) * 2.5;
-        ctx.font = 'bold 11px monospace';
-        const pw = ctx.measureText(promptText).width + 20;
-        ctx.fillStyle = '#19122B';
-        ctx.fillRect(psx - pw / 2, psy, pw, 24);
+        ctx.fillStyle = '#1E1B4B';
+        ctx.fillRect(sx - 22, sy, 44, h - sy);
         ctx.strokeStyle = '#090612';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(psx - pw / 2, psy, pw, 24);
-        ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(psx - pw / 2 + 2, psy + 2, pw - 4, 20);
-        ctx.fillStyle = '#FDE047';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx - 22, sy, 44, h - sy);
+
+        // Top Gold Cap
+        ctx.fillStyle = pt.x <= maxX ? '#F59E0B' : '#475569';
+        ctx.fillRect(sx - 25, sy - 4, 50, 8);
+
+        // Coordinate Pill Label
+        ctx.fillStyle = '#090612';
+        ctx.fillRect(sx - 22, sy + 10, 44, 16);
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = 'bold 10px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(promptText, psx, psy + 16);
+        ctx.fillText(`(${pt.x},${pt.y})`, sx, sy + 21);
       }
 
+      // Draw Faint Blueprint Dashed Path for all segments
+      for (const seg of MATH_SEGMENTS) {
+        const isSolved = solvedRef.current.includes(seg.id);
+        const isNext = seg.id === (solvedRef.current.length + 1);
+        if (!isSolved && !isNext) continue;
+
+        ctx.save();
+        ctx.beginPath();
+        const steps = 28;
+        for (let i = 0; i <= steps; i++) {
+          const mx = seg.xMin + ((seg.xMax - seg.xMin) * i) / steps;
+          const my = evalMathPathY(mx);
+          const sx = toScreenX(mx);
+          const sy = toScreenY(my);
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        if (isSolved) {
+          ctx.strokeStyle = '#F59E0B';
+          ctx.lineWidth = 6;
+          ctx.stroke();
+          ctx.strokeStyle = '#FEF08A';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.setLineDash([6, 6]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw Live Equation Choice Preview Beam when forging!
+      if (activePuzzleRef.current !== null && previewChoiceIdxRef.current !== null) {
+        const puzzle = MATH_PUZZLES.find((q) => q.segId === activePuzzleRef.current);
+        const choice = puzzle?.choices[previewChoiceIdxRef.current];
+        if (puzzle && choice) {
+          const seg = MATH_SEGMENTS.find((s) => s.id === puzzle.segId);
+          if (seg) {
+            ctx.save();
+            ctx.beginPath();
+            const steps = 32;
+            for (let i = 0; i <= steps; i++) {
+              const mx = seg.xMin + ((seg.xMax - seg.xMin) * i) / steps;
+              const my = choice.evalFn(mx);
+              const sx = toScreenX(mx);
+              const sy = toScreenY(my);
+              if (i === 0) ctx.moveTo(sx, sy);
+              else ctx.lineTo(sx, sy);
+            }
+            ctx.setLineDash([8, 5]);
+            ctx.strokeStyle = choice.isCorrect ? '#34D399' : '#FB7185';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // Draw Sky Altar at (44, 14)
+      const altarX = toScreenX(44);
+      const altarY = toScreenY(14);
+      if (altarX > -60 && altarX < w + 60) {
+        ctx.fillStyle = solvedRef.current.length >= 6 ? '#F59E0B' : '#475569';
+        ctx.fillRect(altarX - 18, altarY - 36, 36, 36);
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(altarX, altarY - 48 + Math.sin(t * 4) * 4, 10, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw Collectible Aerial Marigold Sparks
+      for (const sp of sparksRef.current) {
+        if (sp.collected) continue;
+        const sx = toScreenX(sp.x);
+        const sy = toScreenY(evalMathPathY(sp.x) + sp.yOffset) + Math.sin(t * 5 + sp.x) * 4;
+        if (sx < -20 || sx > w + 20) continue;
+        ctx.fillStyle = '#F59E0B';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FEF08A';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw Swooping Eclipse Hazards
+      for (const hz of GORGE_HAZARDS) {
+        if (hz.baseX > maxX) continue;
+        const hx = hz.baseX + Math.sin(t * hz.speed + hz.phase) * hz.range;
+        const hy = evalMathPathY(Math.min(44, Math.max(0, hx))) + hz.baseYOffset + Math.cos(t * 3 + hz.phase) * 0.45;
+        const sx = toScreenX(hx);
+        const sy = toScreenY(hy);
+        if (sx < -30 || sx > w + 30) continue;
+
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#090612';
+        ctx.fillRect(sx - 14, sy - 4 + Math.sin(t * 14) * 3, 28, 4);
+        ctx.fillStyle = '#FEF08A';
+        ctx.fillRect(sx - 4, sy - 2, 3, 3);
+        ctx.fillRect(sx + 2, sy - 2, 3, 3);
+      }
+
+      // Draw Omar Moatasem at Gate (-0.85, 0) and waiting at Sky Altar (44,14)
+      const omarGateX = toScreenX(-0.85);
+      const omarGateY = toScreenY(0);
+      if (omarGateX > -50 && omarGateX < w + 50) {
+        drawOmarNpc(ctx, omarGateX, omarGateY, Math.max(0.7, Math.min(0.95, pxPerMathX / 28)), t, solvedRef.current.length === 0);
+      }
+      if (altarX > -50 && altarX < w + 50 && solvedRef.current.length >= 5) {
+        drawOmarNpc(ctx, altarX + 26, altarY, Math.max(0.7, Math.min(0.95, pxPerMathX / 28)), t, true);
+      }
+
+      // Draw Don Cempa
+      const playerSX = toScreenX(p.x);
+      const playerSY = toScreenY(p.y);
+      drawDonCempaRunner(
+        ctx,
+        playerSX,
+        playerSY,
+        Math.max(0.72, Math.min(1.0, pxPerMathX / 28)),
+        p.facing,
+        p.walkPhase,
+        p.moving,
+        p.dashTimer > 0,
+        p.invulnTimer > 0 && Math.floor(t * 16) % 2 === 0
+      );
+
+      ctx.restore();
       rafId = requestAnimationFrame(tick);
     };
 
-    tick();
-    return () => {
-      cancelAnimationFrame(rafId);
-      ro.disconnect();
-    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
   }, []);
 
-  const handleReplayMap = () => {
-    audioEngine.playUiClick();
-    setSolvedSegIds([]);
-    setAltarIgnited(false);
-    setActivePuzzleId(null);
-    setSolveError(null);
-    setWrongChoiceIndices([]);
-    setSelectedChoiceIdx(null);
-    setHoveredChoiceIdx(null);
-    playerMathXRef.current = 0.4;
-    playerDepthYRef.current = 12;
-    playerFacingRef.current = 1;
-    camMathXRef.current = 0;
-    setBubble({
-      characterId: 'omar',
-      speakerName: 'Omar Moatasem · Math Architect',
-      speakerRole: 'Gorge of Cempasúchil · Gate (0, 0)',
-      accentColor: '#14B8A6',
-      text: 'The six skyway seals return to slumber. Forge each span anew from Gate (0, 0) to Sky Altar (44, 14)!',
-      translation: 'Bridge Blueprint Reset',
-    });
+  const handleCanvasPointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (activePuzzleRef.current !== null || victoryRef.current) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const w = Math.max(10, rect.width);
+    const pxPerMathX = Math.max(18, Math.min(34, w / 14.5));
+    const clickMathX = cameraXRef.current + (e.clientX - rect.left - w * 0.36) / pxPerMathX;
+
+    // Tapping near Omar toggles Omar hint without blocking movement
+    if (e.type === 'pointerdown' && Math.abs(clickMathX - -0.85) < 0.75) {
+      const nextSegId = solvedRef.current.length + 1;
+      const line =
+        OMAR_SEGMENT_LORE[nextSegId] ??
+        'All six beams are forged! Sprint across P3 up to Sky Altar (44, 14)!';
+      setOmarLine(line);
+      audioEngine.speakDialogue(line, 295, 1.0, 0.96, 'en-US');
+      return;
+    }
+
+    // Tapping right onto the unforged dashed blueprint span or next pier opens Forge directly
+    const nextSeg = nextUnsolvedSegRef.current;
+    if (e.type === 'pointerdown' && nextSeg && clickMathX > unlockedMaxXRef.current + 1.55) {
+      openForgeForSegment(nextSeg.id);
+      return;
+    }
+
+    // Dismiss floating Omar banner and walk toward tapped coordinate immediately
+    setOmarLine(null);
+    targetMathXRef.current = Math.max(-2.1, Math.min(44.2, clickMathX));
   };
 
-  const interactButtonLabel = useMemo(() => {
-    if (!nearTarget) return null;
-    if (nearTarget.kind === 'omar') return 'Speak with Omar';
-    if (nearTarget.kind === 'altar') {
-      return altarIgnited ? 'Sky Altar Ignited ✓' : 'Ignite Sky Altar';
+  const handleChooseEquation = (idx: number) => {
+    if (!currentPuzzle) return;
+    const choice = currentPuzzle.choices[idx];
+    setPreviewChoiceIdx(idx);
+    audioEngine.playUiClick();
+
+    if (choice.isCorrect) {
+      audioEngine.playMarigoldPickup(currentPuzzle.segId);
+      const nextSegId = currentPuzzle.segId + 1;
+      setSolvedSegIds((prev) =>
+        prev.includes(currentPuzzle.segId) ? prev : [...prev, currentPuzzle.segId]
+      );
+      // Unlock movement & bridge IMMEDIATELY (zero blocking timeout!)
+      setActivePuzzleSegId(null);
+      setPreviewChoiceIdx(null);
+      setPuzzleFeedback(null);
+      const loreMsg =
+        OMAR_SEGMENT_LORE[nextSegId] ??
+        'All six beams are forged! Sprint across P3 up to Sky Altar (44, 14)!';
+      showQuickToast(`${currentPuzzle.successNote}`);
+      audioEngine.speakDialogue(loreMsg, 295, 1.0, 0.96, 'en-US');
+    } else {
+      setPuzzleFeedback({
+        ok: false,
+        msg: choice.wrongHint ?? 'Check the dashed preview beam—adjust your equation!',
+      });
     }
-    const seg = MATH_SEGMENTS.find((s) => s.id === nearTarget.segId);
-    if (!seg) return null;
-    return solvedSegIds.includes(seg.id)
-      ? `Inspect ${seg.code}`
-      : `Forge ${seg.code}`;
-  }, [nearTarget, altarIgnited, solvedSegIds]);
+  };
+  chooseEqRef.current = handleChooseEquation;
+
+  const handleResetRun = () => {
+    audioEngine.playUiClick();
+    keysRef.current = { left: false, right: false };
+    touchHeldRef.current = { left: false, right: false };
+    leftPtrIdRef.current = null;
+    rightPtrIdRef.current = null;
+    targetMathXRef.current = null;
+    playerRef.current = {
+      x: 0.0,
+      y: evalMathPathY(0.0),
+      vy: 0,
+      onGround: true,
+      facing: 1,
+      walkPhase: 0,
+      moving: false,
+      dashTimer: 0,
+      dashCd: 0,
+      invulnTimer: 0,
+      checkpointX: 0.0,
+    };
+    sparksRef.current = INITIAL_SPARKS.map((s) => ({ ...s }));
+    setSolvedSegIds([]);
+    setActivePuzzleSegId(null);
+    setPreviewChoiceIdx(null);
+    setOmarLine(null);
+    setToastMsg(null);
+    setSparksCollected(0);
+    setHearts(3);
+    setVictoryReached(false);
+  };
 
   return (
-    <div className="fixed inset-0 z-30 bg-[#090612]/90 flex items-center justify-center p-2 sm:p-3">
-      <div className="coco-panel coco-ornate w-full max-w-[1200px] h-[94vh] flex flex-col rounded-none overflow-hidden">
-        {/* TOP HEADER BAR */}
-        <div className="shrink-0 bg-[#140D24] border-b-[3px] border-[#090612] px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-none bg-[#2B2144] border-2 border-[#090612] flex items-center justify-center shrink-0">
-              <PixelDiamondIcon className="w-5 h-5" />
+    <div className="fixed inset-0 z-30 bg-[#070414]/95 flex flex-col w-full h-[100dvh] overflow-hidden select-none">
+      {/* SLIM TOP HEADER */}
+      <div className="shrink-0 bg-[#100824] border-b-[3px] border-[#090612] px-2.5 py-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <CalaveraCrestIcon className="w-5 h-5 text-amber-300 shrink-0" />
+          <div className="min-w-0">
+            <h2 className="font-crest text-xs sm:text-base font-bold text-[#FAF5EE] truncate">
+              Sky-Bridge Runner · Math Gorge
+            </h2>
+            <div className="flex items-center gap-2 text-[10px] sm:text-xs font-mono-num text-amber-200/85">
+              <span>Spans {solvedSegIds.length}/6</span>
+              <span>·</span>
+              <span>Sparks {sparksCollected}/{INITIAL_SPARKS.length}</span>
+              <span>·</span>
+              <span>({mathPosHud.x.toFixed(1)}, {mathPosHud.y.toFixed(1)})</span>
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="font-crest text-sm sm:text-base font-bold text-[#FAF5EE]">
-                  The Shattered Marigold Span — Gorge of Cempasúchil
-                </h2>
-                {altarIgnited && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono-num font-bold px-2 py-0.5 bg-emerald-950 border-2 border-[#090612] text-emerald-300">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Restored
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] font-mono-num text-amber-200/80 hidden sm:block">
-                Zócalo Gate (0, 0) → Sky Altar (44, 14) · Relic of Calculation
-              </p>
-            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-0.5 px-1.5 py-1 bg-[#1B1136] border border-[#090612]">
+            {[1, 2, 3].map((i) => (
+              <Heart
+                key={i}
+                className={`w-3.5 h-3.5 ${
+                  i <= hearts ? 'text-rose-500 fill-rose-500' : 'text-slate-600'
+                }`}
+              />
+            ))}
           </div>
 
           <button
-            onClick={onClose}
-            title="Exit Math Map"
-            className="coco-btn p-2 rounded-none text-rose-200 cursor-pointer shrink-0"
+            type="button"
+            onPointerDown={(e) => e.currentTarget.blur()}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setShowCheatSheet((v) => !v);
+            }}
+            className="coco-btn min-h-[38px] px-2.5 py-1 rounded-none text-[11px] font-bold text-amber-200 flex items-center gap-1 cursor-pointer"
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Equations</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleResetRun();
+            }}
+            title="Reset Run"
+            className="coco-btn min-h-[38px] min-w-[38px] p-2 rounded-none text-sky-200 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onClose();
+            }}
+            title="Exit"
+            className="coco-btn min-h-[38px] min-w-[38px] p-2 rounded-none bg-rose-950 text-rose-200 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
+      </div>
 
-        {/* UPPER 2D EXPLORABLE PUEBLO CANYON & SKY-BRIDGE */}
-        <div className="flex-1 min-h-0 relative bg-[#0D071D] overflow-hidden">
-          <canvas ref={canvasRef} className="w-full h-full block" />
+      {/* FULL-HEIGHT PLAYABLE GAME CANVAS */}
+      <div className="relative flex-1 min-h-0 bg-[#08041A] overflow-hidden">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handleCanvasPointer}
+          onPointerMove={(e) => {
+            if (e.buttons > 0) handleCanvasPointer(e);
+          }}
+          className="w-full h-full block touch-none cursor-pointer"
+        />
 
-          {/* Progress Plaque */}
-          <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
-            <div className="coco-panel px-3 py-1.5 rounded-none text-xs font-mono-num font-bold text-[#FAF5EE] flex items-center gap-2">
-              <CalaveraCrestIcon className="w-4 h-4 text-amber-300 shrink-0" />
-              <span>Spans:</span>
-              <span className="text-amber-300">
-                {solvedSegIds.length}/{MATH_SEGMENTS.length}
-              </span>
-              <div className="flex items-center gap-1 ml-1">
-                {MATH_SEGMENTS.map((s) => {
-                  const done = solvedSegIds.includes(s.id);
-                  return (
-                    <span
-                      key={s.id}
-                      className={`px-1.5 py-0.5 text-[10px] font-mono-num font-bold border-2 border-[#090612] ${
-                        done
-                          ? s.type === 'line'
-                            ? 'bg-teal-600 text-white'
-                            : 'bg-amber-400 text-[#150D29]'
-                          : 'bg-[#140D24] text-slate-400'
-                      }`}
-                    >
-                      {s.code}
-                    </span>
-                  );
-                })}
-              </div>
+        {toastMsg && !currentPuzzle && (
+          <div className="pointer-events-none absolute top-2 inset-x-2 z-20 flex justify-center">
+            <div className="coco-panel px-3 py-1.5 bg-emerald-950/95 border-emerald-400 text-emerald-100 text-xs font-bold flex items-center gap-1.5 shadow-lg">
+              <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />
+              <span>{toastMsg}</span>
             </div>
           </div>
-        </div>
+        )}
 
-        {/* BOTTOM DOCK */}
-        <div className="shrink-0 bg-[#160F29] border-t-[3px] border-[#090612] px-3 py-2.5 flex flex-col items-center gap-2">
-          {activePuzzle ? (
-            <div className="coco-panel w-full max-w-4xl rounded-none p-3 space-y-2.5">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2 text-[11px] font-mono-num font-bold uppercase tracking-wider text-amber-300">
-                    <PixelBookIcon className="w-3.5 h-3.5 shrink-0" />
-                    <span>{activePuzzle.title}</span>
-                  </div>
-                  <p className="text-xs sm:text-sm font-semibold text-[#FAF5EE] mt-0.5">
-                    {activePuzzle.type === 'line' ? (
-                      <>
-                        Select the linear span linking{' '}
-                        <span className="text-sky-300 font-mono-num font-bold">
-                          ({activePuzzle.startPt.x}, {activePuzzle.startPt.y})
-                        </span>{' '}
-                        and{' '}
-                        <span className="text-sky-300 font-mono-num font-bold">
-                          ({activePuzzle.endPt.x}, {activePuzzle.endPt.y})
-                        </span>
-                        :
-                      </>
-                    ) : (
-                      <>
-                        Select the parabolic arch across{' '}
-                        <span className="text-sky-300 font-mono-num font-bold">
-                          ({activePuzzle.startPt.x}, {activePuzzle.startPt.y})
-                        </span>
-                        ,{' '}
-                        <span className="text-amber-300 font-mono-num font-bold">
-                          ({activePuzzle.vertexPt.x}, {activePuzzle.vertexPt.y})
-                        </span>
-                        , and{' '}
-                        <span className="text-sky-300 font-mono-num font-bold">
-                          ({activePuzzle.endPt.x}, {activePuzzle.endPt.y})
-                        </span>
-                        :
-                      </>
-                    )}
-                  </p>
+        {/* CHEAT SHEET / ACADEMIC EQUATION REFERENCE MODAL */}
+        {showCheatSheet && (
+          <div className="absolute inset-x-2 top-2 bottom-2 sm:inset-auto sm:top-3 sm:right-3 sm:w-96 coco-panel coco-ornate p-3 overflow-y-auto studio-scroll z-20 space-y-2">
+            <div className="flex items-center justify-between border-b border-amber-300/30 pb-1.5">
+              <span className="font-crest text-xs font-bold text-amber-300">
+                Omar&apos;s Sky-Bridge Equations (0 ≤ x ≤ 44)
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCheatSheet(false)}
+                className="coco-btn p-1 text-rose-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {MATH_SEGMENTS.map((s) => (
+              <div key={s.id} className="p-2 bg-[#120B24] border border-[#090612] text-xs">
+                <div className="font-bold text-amber-300">
+                  {s.code} · {s.name}
                 </div>
+                <div className="font-mono-num text-[#FAF5EE]">{s.equation}</div>
+                <div className="text-[11px] text-sky-200/80">{s.domainText}</div>
+              </div>
+            ))}
+          </div>
+        )}
 
+        {/* FLOATING EQUATION FORGE DRAWER (DOES NOT CRUSH CANVAS!) */}
+        {currentPuzzle && (
+          <div className="absolute inset-x-2 bottom-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl coco-panel coco-ornate p-3 space-y-2 z-20 bg-[#120B24]/95">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-pixel text-[9px] text-amber-300 truncate">
+                  {currentPuzzle.title}
+                </div>
+                <p className="text-[11px] text-[#FAF5EE]/85 mt-0.5">{currentPuzzle.clue}</p>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setActivePuzzleSegId(null);
+                  setPreviewChoiceIdx(null);
+                }}
+                className="coco-btn p-1.5 text-rose-200 shrink-0 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              {currentPuzzle.choices.map((ch, idx) => (
+                <button
+                  key={ch.label}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleChooseEquation(idx);
+                  }}
+                  className={`min-h-[44px] px-2.5 py-2 text-left font-mono-num text-xs font-bold border-2 transition-colors cursor-pointer flex items-center justify-between gap-1.5 ${
+                    previewChoiceIdx === idx
+                      ? ch.isCorrect
+                        ? 'bg-emerald-900 border-emerald-400 text-emerald-100'
+                        : 'bg-rose-950 border-rose-400 text-rose-100'
+                      : 'coco-btn hover:border-amber-300'
+                  }`}
+                >
+                  <span className="truncate">{ch.label}</span>
+                  <span className="hidden sm:inline-block px-1 py-0.5 bg-[#090612]/80 text-amber-300 text-[9px] shrink-0">
+                    {idx + 1}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {puzzleFeedback && (
+              <div
+                className={`px-2.5 py-1.5 border border-[#090612] text-[11px] font-semibold flex items-center gap-1.5 ${
+                  puzzleFeedback.ok ? 'bg-emerald-950/90 text-emerald-200' : 'bg-rose-950/90 text-rose-200'
+                }`}
+              >
+                {puzzleFeedback.ok ? (
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{puzzleFeedback.msg}</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* FLOATING OMAR LORE DIALOGUE (TAP TO DISMISS OR READ) */}
+        {omarLine && !currentPuzzle && !victoryReached && (
+          <div className="pointer-events-none absolute top-2 inset-x-2 z-20 flex justify-center">
+            <div className="pointer-events-auto w-full max-w-2xl">
+              <DialogueTextbox
+                characterId="omar"
+                speakerName="Omar Moatasem"
+                speakerRole="Math Architect"
+                text={omarLine}
+                accentColor="#14B8A6"
+                charDelayMs={22}
+                voiceHz={295}
+                onAdvance={() => setOmarLine(null)}
+                onReplayVoice={() =>
+                  audioEngine.speakDialogue(omarLine, 295, 1.0, 0.96, 'en-US')
+                }
+                topRightActions={
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setOmarLine(null);
+                    }}
+                    className="coco-btn p-1 rounded-none text-amber-200 cursor-pointer"
+                    title="Hide Omar"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                }
+              />
+            </div>
+          </div>
+        )}
+
+        {/* VICTORY OVERLAY */}
+        {(victoryReached || (isRelicEarned && solvedSegIds.length >= 6)) && (
+          <div className="absolute inset-0 bg-[#090612]/80 flex items-center justify-center p-4 z-30">
+            <div className="coco-panel coco-ornate max-w-md w-full p-5 text-center space-y-3">
+              <PixelDiamondIcon className="w-10 h-10 mx-auto" />
+              <h3 className="font-crest text-xl font-bold text-amber-300">
+                Sky-Bridge Complete!
+              </h3>
+              <p className="text-xs sm:text-sm text-[#FAF5EE]/90">
+                Omar Moatasem salutes you! All 6 piecewise spans link (0, 0) to Sky Altar (44, 14)!
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                {!isRelicEarned && (
+                  <button
+                    type="button"
+                    onClick={() => onCompleteDialogueQuest('math')}
+                    className="coco-cta flex-1 min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer"
+                  >
+                    Claim Math Seal
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
-                    setActivePuzzleId(null);
-                    setSolveError(null);
+                    if (!isRelicEarned) onCompleteDialogueQuest('math');
+                    onTrackQuest3D();
                   }}
-                  className="coco-btn p-1.5 rounded-none text-[#FAF5EE] cursor-pointer shrink-0"
-                  title="Close"
+                  className={`${isRelicEarned ? 'coco-cta' : 'coco-btn'} flex-1 min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer`}
                 >
-                  <X className="w-4 h-4" />
+                  Walk 3D Sky-Bridge
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="coco-btn flex-1 min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer"
+                >
+                  Plaza
                 </button>
               </div>
-
-              {/* 4 Multiple-Choice Equation Options */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {activePuzzle.choices.map((choice, idx) => {
-                  const letter = String.fromCharCode(65 + idx);
-                  const isWrongTried = wrongChoiceIndices.includes(idx);
-                  const isSolvedChoice =
-                    solvedSegIds.includes(activePuzzle.segId) && choice.isCorrect;
-
-                  let btnClass = 'coco-btn text-[#FAF5EE] hover:border-amber-300';
-                  if (isSolvedChoice) {
-                    btnClass =
-                      'bg-emerald-950 border-[2.5px] border-[#090612] text-emerald-100 shadow-[3px_3px_0_#090612]';
-                  } else if (isWrongTried) {
-                    btnClass =
-                      'bg-rose-950 border-[2.5px] border-[#090612] text-rose-100 shadow-[3px_3px_0_#090612]';
-                  }
-
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onMouseEnter={() => setHoveredChoiceIdx(idx)}
-                      onMouseLeave={() => setHoveredChoiceIdx(null)}
-                      onFocus={() => setHoveredChoiceIdx(idx)}
-                      onBlur={() => setHoveredChoiceIdx(null)}
-                      onClick={() => handleSelectChoice(idx)}
-                      className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-none font-mono-num text-xs sm:text-sm font-bold text-left cursor-pointer transition-colors whitespace-nowrap shrink-0 ${btnClass}`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <span className="inline-flex items-center justify-center w-6 h-6 bg-[#120A22] border-2 border-[#090612] text-[11px] text-amber-300 shrink-0">
-                          {letter}
-                        </span>
-                        <span>{choice.label}</span>
-                      </span>
-                      {isSolvedChoice && (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                      )}
-                      {isWrongTried && (
-                        <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {solveError && (
-                <div className="flex items-center gap-2 text-xs font-semibold text-rose-200 bg-rose-950/90 border-2 border-[#090612] px-3 py-1.5">
-                  <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                  <span>{solveError}</span>
-                </div>
-              )}
             </div>
-          ) : (
-            <>
-              {bubble && (
-                <DialogueTextbox
-                  characterId={bubble.characterId}
-                  speakerName={bubble.speakerName}
-                  speakerRole={bubble.speakerRole}
-                  text={bubble.text}
-                  translation={bubble.translation}
-                  accentColor={bubble.accentColor}
-                  charDelayMs={22}
-                  showAdvanceArrow
-                  onAdvance={() => setBubble(null)}
-                  topRightActions={
-                    <button
-                      type="button"
-                      onClick={() => setBubble(null)}
-                      title="Close Message"
-                      className="coco-btn p-1 rounded-none text-[#FAF5EE] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  }
-                />
-              )}
+          </div>
+        )}
+      </div>
 
-              {altarIgnited ? (
-                <div className="coco-panel w-full max-w-4xl flex flex-wrap items-center justify-between gap-2.5 rounded-none px-4 py-2">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-300">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-                    <span>Relic of Calculation Awakened — Sky Altar (44, 14) Burns Bright!</span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleReplayMap}
-                      className="coco-btn flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Reforge Spans</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onTrackQuest3D}
-                      className="coco-btn flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <PixelDiamondIcon className="w-3.5 h-3.5" />
-                      <span>Walk 3D Bridge</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="coco-cta px-3.5 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Return to Plaza
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-full flex flex-wrap items-center justify-between gap-3 max-w-4xl">
-                  {/* Pressable 4-Way D-Pad */}
-                  <div className="grid grid-cols-3 gap-1.5 items-center justify-items-center">
-                    <div />
-                    <button
-                      type="button"
-                      aria-label="Move Up"
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        touchDirYRef.current = -1;
-                      }}
-                      onPointerUp={() => {
-                        touchDirYRef.current = 0;
-                      }}
-                      onPointerCancel={() => {
-                        touchDirYRef.current = 0;
-                      }}
-                      onLostPointerCapture={() => {
-                        touchDirYRef.current = 0;
-                      }}
-                      className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                    >
-                      <ArrowUp className="w-4 h-4 text-amber-200" />
-                    </button>
-                    <div />
+      {/* ERGONOMIC MOBILE THUMB CONTROLLER DOCK */}
+      <div className="shrink-0 bg-[#120A24] border-t-[3px] border-[#090612] px-3 py-2 flex items-center justify-between gap-2 touch-none">
+        {/* Left / Right Large Touch Buttons with isolated pointerId tracking */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Run Left"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              e.currentTarget.blur();
+              targetMathXRef.current = null;
+              setOmarLine(null);
+              leftPtrIdRef.current = e.pointerId;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore
+              }
+              touchHeldRef.current.left = true;
+            }}
+            onPointerUp={(e) => {
+              if (leftPtrIdRef.current === null || e.pointerId === leftPtrIdRef.current) {
+                leftPtrIdRef.current = null;
+                touchHeldRef.current.left = false;
+              }
+            }}
+            onPointerCancel={(e) => {
+              if (leftPtrIdRef.current === null || e.pointerId === leftPtrIdRef.current) {
+                leftPtrIdRef.current = null;
+                touchHeldRef.current.left = false;
+              }
+            }}
+            onPointerLeave={(e) => {
+              if (!e.currentTarget.hasPointerCapture?.(e.pointerId) && e.pointerId === leftPtrIdRef.current) {
+                leftPtrIdRef.current = null;
+                touchHeldRef.current.left = false;
+              }
+            }}
+            onLostPointerCapture={() => {
+              leftPtrIdRef.current = null;
+              touchHeldRef.current.left = false;
+            }}
+            className="coco-btn w-14 h-12 sm:w-16 sm:h-12 flex items-center justify-center rounded-none active:bg-amber-400 active:text-[#090612] cursor-pointer"
+          >
+            <ArrowLeft className="w-6 h-6" />
+          </button>
+          <button
+            type="button"
+            aria-label="Run Right"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              e.currentTarget.blur();
+              targetMathXRef.current = null;
+              setOmarLine(null);
+              rightPtrIdRef.current = e.pointerId;
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignore
+              }
+              touchHeldRef.current.right = true;
+            }}
+            onPointerUp={(e) => {
+              if (rightPtrIdRef.current === null || e.pointerId === rightPtrIdRef.current) {
+                rightPtrIdRef.current = null;
+                touchHeldRef.current.right = false;
+              }
+            }}
+            onPointerCancel={(e) => {
+              if (rightPtrIdRef.current === null || e.pointerId === rightPtrIdRef.current) {
+                rightPtrIdRef.current = null;
+                touchHeldRef.current.right = false;
+              }
+            }}
+            onPointerLeave={(e) => {
+              if (!e.currentTarget.hasPointerCapture?.(e.pointerId) && e.pointerId === rightPtrIdRef.current) {
+                rightPtrIdRef.current = null;
+                touchHeldRef.current.right = false;
+              }
+            }}
+            onLostPointerCapture={() => {
+              rightPtrIdRef.current = null;
+              touchHeldRef.current.right = false;
+            }}
+            className="coco-btn w-14 h-12 sm:w-16 sm:h-12 flex items-center justify-center rounded-none active:bg-amber-400 active:text-[#090612] cursor-pointer"
+          >
+            <ArrowRight className="w-6 h-6" />
+          </button>
+        </div>
 
-                    <button
-                      type="button"
-                      aria-label="Move Left"
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        touchDirXRef.current = -1;
-                      }}
-                      onPointerUp={() => {
-                        touchDirXRef.current = 0;
-                      }}
-                      onPointerCancel={() => {
-                        touchDirXRef.current = 0;
-                      }}
-                      onLostPointerCapture={() => {
-                        touchDirXRef.current = 0;
-                      }}
-                      className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                    >
-                      <ArrowLeft className="w-4 h-4 text-amber-200" />
-                    </button>
+        {/* Center Context Prompt: FORGE SPAN (always visible synchronously when next span exists!) */}
+        {nextUnsolvedSeg && !currentPuzzle && !victoryReached ? (
+          <button
+            type="button"
+            onPointerDown={(e) => e.currentTarget.blur()}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              openForgeForSegment(nextUnsolvedSeg.id);
+            }}
+            className="coco-cta min-h-[48px] px-3 sm:px-5 py-2 flex items-center gap-1.5 text-xs font-bold animate-pulse cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span className="truncate">
+              Forge {nextUnsolvedSeg.code} ({nextUnsolvedSeg.xMin}→{nextUnsolvedSeg.xMax})
+            </span>
+            <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+              E
+            </span>
+          </button>
+        ) : (
+          <span className="hidden sm:inline text-xs font-mono-num text-amber-200/80">
+            A/D Move · Space Jump · Shift Dash · Sprint to Altar (44, 14)!
+          </span>
+        )}
 
-                    <button
-                      type="button"
-                      aria-label="Move Down"
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        touchDirYRef.current = 1;
-                      }}
-                      onPointerUp={() => {
-                        touchDirYRef.current = 0;
-                      }}
-                      onPointerCancel={() => {
-                        touchDirYRef.current = 0;
-                      }}
-                      onLostPointerCapture={() => {
-                        touchDirYRef.current = 0;
-                      }}
-                      className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                    >
-                      <ArrowDown className="w-4 h-4 text-amber-200" />
-                    </button>
-
-                    <button
-                      type="button"
-                      aria-label="Move Right"
-                      onPointerDown={(e) => {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                        touchDirXRef.current = 1;
-                      }}
-                      onPointerUp={() => {
-                        touchDirXRef.current = 0;
-                      }}
-                      onPointerCancel={() => {
-                        touchDirXRef.current = 0;
-                      }}
-                      onLostPointerCapture={() => {
-                        touchDirXRef.current = 0;
-                      }}
-                      className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                    >
-                      <ArrowRight className="w-4 h-4 text-amber-200" />
-                    </button>
-                  </div>
-
-                  {/* Context Interact Action or Lore Status */}
-                  <div className="flex items-center gap-2">
-                    {interactButtonLabel ? (
-                      <button
-                        type="button"
-                        onClick={handleInteract}
-                        className="coco-cta flex items-center gap-1.5 px-4 py-2 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                      >
-                        <PixelFlameIcon className="w-4 h-4 shrink-0" />
-                        <span>{interactButtonLabel}</span>
-                      </button>
-                    ) : (
-                      <span className="text-xs font-mono-num font-semibold text-amber-200/80 px-2">
-                        {nextUnsolvedSegId
-                          ? `Walk to any rune (L1–P3) to forge spans in any order (${solvedSegIds.length}/6)`
-                          : 'Sky Altar (44, 14) awaits its spark'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
+        {/* Right: DASH + JUMP Thumb Buttons */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Dash"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              e.currentTarget.blur();
+              const now = performance.now();
+              if (now - (lastActionTapRef.current.dash ?? 0) < 130) return;
+              lastActionTapRef.current.dash = now;
+              triggerDash();
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.currentTarget.blur();
+              const now = performance.now();
+              if (now - (lastActionTapRef.current.dash ?? 0) < 130) return;
+              lastActionTapRef.current.dash = now;
+              triggerDash();
+            }}
+            className="coco-btn w-12 h-12 sm:w-14 sm:h-12 flex flex-col items-center justify-center rounded-none text-sky-200 font-pixel text-[7.5px] cursor-pointer active:scale-95"
+          >
+            <Wind className="w-4 h-4 mb-0.5" />
+            <span>DASH</span>
+          </button>
+          <button
+            type="button"
+            aria-label="Jump"
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              e.currentTarget.blur();
+              const now = performance.now();
+              if (now - (lastActionTapRef.current.jump ?? 0) < 130) return;
+              lastActionTapRef.current.jump = now;
+              triggerJump();
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              e.currentTarget.blur();
+              const now = performance.now();
+              if (now - (lastActionTapRef.current.jump ?? 0) < 130) return;
+              lastActionTapRef.current.jump = now;
+              triggerJump();
+            }}
+            className="coco-cta w-14 h-12 sm:w-16 sm:h-12 flex flex-col items-center justify-center rounded-none text-[#120B24] font-pixel text-[8px] cursor-pointer active:scale-95"
+          >
+            <ArrowUpToLine className="w-4 h-4 mb-0.5" />
+            <span>JUMP</span>
+          </button>
         </div>
       </div>
     </div>

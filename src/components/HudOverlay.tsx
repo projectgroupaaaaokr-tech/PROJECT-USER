@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpToLine,
   CheckCircle2,
@@ -126,6 +126,14 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
   onTouchJump,
 }) => {
   const [dockCollapsed, setDockCollapsed] = useState(true);
+  const lastJumpTapRef = useRef(0);
+
+  const triggerTouchJumpSafe = () => {
+    const now = performance.now();
+    if (now - lastJumpTapRef.current < 140) return;
+    lastJumpTapRef.current = now;
+    onTouchJump();
+  };
 
   const nearbyNpc = telemetry.nearbyNpcId
     ? NPC_PROFILES.find((n) => n.id === telemetry.nearbyNpcId)
@@ -252,8 +260,12 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           </div>
 
           <button
-            onClick={onToggleTouchControls}
-            title={showTouchControls ? 'Hide On-Screen Arrows' : 'Show On-Screen Arrows'}
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleTouchControls();
+            }}
+            title={showTouchControls ? 'Hide On-Screen Controls' : 'Show On-Screen Controls'}
             className={`p-1.5 sm:p-2 rounded-none cursor-pointer ${
               showTouchControls ? 'coco-cta' : 'coco-btn'
             }`}
@@ -262,7 +274,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           </button>
 
           <button
-            onClick={onPause}
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onPause();
+            }}
             title="Pause"
             className="coco-btn p-1.5 sm:p-2 rounded-none cursor-pointer"
           >
@@ -281,7 +297,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
               </span>
               {telemetry.autoTracing && (
                 <button
-                  onClick={onStopAutoTrace}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    onStopAutoTrace();
+                  }}
                   className="coco-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-none text-rose-200 text-[10px] font-bold whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Square className="w-2.5 h-2.5" />
@@ -316,31 +336,49 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           {/* Context-Sensitive Interact Prompts */}
           {telemetry.nearbyQuestNode && (
             <button
-              onClick={() => onActivateQuestNode(telemetry.nearbyQuestNode!)}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onActivateQuestNode(telemetry.nearbyQuestNode!);
+              }}
               className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-[11px] sm:text-sm font-bold">
                 Examine {telemetry.nearbyQuestNode.label}
               </span>
+              <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+                E
+              </span>
             </button>
           )}
 
           {!telemetry.nearbyQuestNode && nearbyNpc && (
             <button
-              onClick={() => onTalkNpc(nearbyNpc.id)}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onTalkNpc(nearbyNpc.id);
+              }}
               className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               <SubjectIcon id={nearbyNpc.id} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-[11px] sm:text-sm font-bold">
                 Speak · {nearbyNpc.name}
               </span>
+              <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+                E
+              </span>
             </button>
           )}
 
           {!telemetry.nearbyQuestNode && !nearbyNpc && nearbySideQuest && (
             <button
-              onClick={() => onOpenSideQuest(nearbySideQuest.id)}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onOpenSideQuest(nearbySideQuest.id);
+              }}
               className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               <PixelCrownIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -348,17 +386,27 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
                 {completedSideQuests.has(nearbySideQuest.id) ? 'Replay' : 'Enter'}{' '}
                 {nearbySideQuest.title}
               </span>
+              <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+                E
+              </span>
             </button>
           )}
 
           {!telemetry.nearbyQuestNode && !nearbyNpc && !nearbySideQuest && nearbyDoor && (
             <button
-              onClick={onEnterDoor}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onEnterDoor();
+              }}
               className="coco-cta pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 py-1.5 sm:px-4 sm:py-2 rounded-none whitespace-nowrap shrink-0 cursor-pointer"
             >
               <DoorOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-[11px] sm:text-sm font-bold">
                 Enter · {nearbyDoor.label}
+              </span>
+              <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+                E
               </span>
             </button>
           )}
@@ -372,7 +420,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
           {!telemetry.autoTracing && (
             <div className="pointer-events-auto flex flex-col items-start max-w-full">
               <button
-                onClick={() => setDockCollapsed((c) => !c)}
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setDockCollapsed((c) => !c);
+                }}
                 className="coco-btn flex items-center gap-1.5 sm:gap-2 px-2 py-0.5 sm:px-3 sm:py-1 rounded-none border-b-0 text-[9.5px] sm:text-[10.5px] font-mono-num tracking-wider text-amber-200/90 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Compass className="w-3 h-3 text-amber-300 shrink-0" />
@@ -393,7 +445,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
               {!dockCollapsed && (
                 <div className="coco-panel rounded-none p-1.5 flex items-center flex-nowrap overflow-x-auto studio-scroll gap-1 max-w-full">
                   <button
-                    onClick={onTeleportOutside}
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      onTeleportOutside();
+                    }}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-none text-[11.5px] font-medium whitespace-nowrap shrink-0 border-2 transition-colors cursor-pointer ${
                       telemetry.currentRoom === 'outside'
                         ? 'bg-amber-400/20 border-amber-300 text-[#FFFDF7]'
@@ -405,7 +461,11 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
                   </button>
 
                   <button
-                    onClick={onTeleportHallway}
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      onTeleportHallway();
+                    }}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-none text-[11.5px] font-medium whitespace-nowrap shrink-0 border-2 transition-colors cursor-pointer ${
                       telemetry.currentRoom === 'hallway'
                         ? 'bg-amber-400/20 border-amber-300 text-[#FFFDF7]'
@@ -422,8 +482,10 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
 
                     return (
                       <button
+                        type="button"
                         key={npc.id}
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.currentTarget.blur();
                           onSelectQuest(npc.id);
                           onTeleportNpc(npc.id);
                         }}
@@ -448,6 +510,21 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
               )}
             </div>
           )}
+          {!showTouchControls && !telemetry.autoTracing && (
+            <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-[#090612]/75 border border-amber-300/25 text-[10px] font-mono-num text-[#FAF5EE]/80 whitespace-nowrap">
+              <span>WASD Move</span>
+              <span className="text-amber-300/50">·</span>
+              <span>Space Jump</span>
+              <span className="text-amber-300/50">·</span>
+              <span>E Interact</span>
+              <span className="text-amber-300/50">·</span>
+              <span>Drag Cam</span>
+              <span className="text-amber-300/50">·</span>
+              <span>Shift Lock</span>
+              <span className="text-amber-300/50">·</span>
+              <span>M Map</span>
+            </div>
+          )}
         </div>
 
         {/* Bottom-Right Mobile Jump + Cartographic Minimap */}
@@ -457,13 +534,17 @@ export const HudOverlay: React.FC<HudOverlayProps> = React.memo(({
               type="button"
               onPointerDown={(e) => {
                 e.stopPropagation();
-                e.preventDefault();
-                onTouchJump();
+                triggerTouchJumpSafe();
               }}
-              className="pointer-events-auto touch-none select-none coco-cta flex flex-col items-center justify-center w-10 h-10 sm:w-14 sm:h-14 rounded-none text-[8px] sm:text-[10px] font-pixel text-[#120B24] cursor-pointer active:scale-95"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.currentTarget.blur();
+                triggerTouchJumpSafe();
+              }}
+              className="pointer-events-auto touch-none select-none coco-cta flex flex-col items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-none text-[8.5px] sm:text-[10px] font-pixel text-[#120B24] cursor-pointer active:scale-95"
               aria-label="Jump"
             >
-              <ArrowUpToLine className="w-3.5 h-3.5 sm:w-5 sm:h-5 mb-0.5" />
+              <ArrowUpToLine className="w-4 h-4 sm:w-5 sm:h-5 mb-0.5" />
               <span>JUMP</span>
             </button>
           )}

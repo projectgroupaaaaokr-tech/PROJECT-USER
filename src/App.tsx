@@ -110,7 +110,14 @@ export default function App() {
   const [cutsceneSubjectId, setCutsceneSubjectId] = useState<SubjectId | null>(null);
   const [pendingBossAfterCutscene, setPendingBossAfterCutscene] = useState(false);
   const [cutsceneReplayOnly, setCutsceneReplayOnly] = useState(false);
-  const [showTouchControls, setShowTouchControls] = useState<boolean>(true);
+  const [showTouchControls, setShowTouchControls] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(
+      window.matchMedia?.('(pointer: coarse)')?.matches ||
+        (navigator.maxTouchPoints ?? 0) > 0 ||
+        window.innerWidth < 768
+    );
+  });
 
   const showBanner = useCallback((msg: string) => {
     setQuestBanner(msg);
@@ -291,6 +298,10 @@ export default function App() {
       Boolean(studioTab || activeChallengeNode || topModal || activeSideQuestId || cutsceneSubjectId)
     );
   }, [studioTab, activeChallengeNode, topModal, activeSideQuestId, cutsceneSubjectId]);
+
+  useEffect(() => {
+    engineRef.current?.setActiveDialogueNpc(dialogueNpcId);
+  }, [dialogueNpcId]);
 
   useEffect(() => {
     engineRef.current?.setEquippedPet(equippedPet);
@@ -649,6 +660,7 @@ export default function App() {
         <TitleScreen
           onStart={handleStart}
           onOpenGuide={() => setStudioTab('guide')}
+          disableHotkeys={Boolean(studioTab || topModal)}
         />
       )}
 
@@ -975,7 +987,12 @@ export default function App() {
           isRelicEarned={completedRelics.has(activeNpc.id)}
           onClose={handleCloseDialogue}
           onTrackQuest={(id) => setActiveQuestId(id)}
-          onOpenStudio={(id) => setStudioTab(id)}
+          onOpenStudio={(id) => {
+            setDialogueNpcId(null);
+            engineRef.current?.setActiveDialogueNpc(null);
+            audioEngine.stopSpeech();
+            setStudioTab(id);
+          }}
           onCompleteDialogueQuest={(id) => unlockSubjectRelic(id)}
           onActiveSpeakerChange={(speakerId) =>
             engineRef.current?.setActiveDialogueSpeaker(speakerId)
@@ -1002,11 +1019,13 @@ export default function App() {
           onClose={() => setStudioTab(null)}
           onTrackQuest={(id) => setActiveQuestId(id)}
           onStartDialogue={(id) => {
+            setStudioTab(null);
             setPhase('playing');
             engineRef.current?.teleportToNpc(id);
             handleTalkNpc(id);
           }}
           onStartAutoTrace={() => {
+            setStudioTab(null);
             setDialogueNpcId(null);
             engineRef.current?.setActiveDialogueNpc(null);
             setActiveQuestId('math');

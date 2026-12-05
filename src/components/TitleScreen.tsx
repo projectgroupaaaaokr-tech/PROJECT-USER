@@ -12,6 +12,7 @@ import { TitleCharactersLineup } from './TitleCharactersLineup';
 interface TitleScreenProps {
   onStart: () => void;
   onOpenGuide: () => void;
+  disableHotkeys?: boolean;
 }
 
 const STATIC_PIXEL_STARS = [
@@ -31,6 +32,7 @@ const STATIC_PIXEL_STARS = [
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
   onOpenGuide,
+  disableHotkeys = false,
 }) => {
   const [downloadingHtml, setDownloadingHtml] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -63,7 +65,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   }, []);
 
   useEffect(() => {
+    if (disableHotkeys) return;
     const handleKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'A')) {
+        return;
+      }
       if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         handlePressPlay();
@@ -71,7 +79,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [handlePressPlay]);
+  }, [handlePressPlay, disableHotkeys]);
 
   return (
     <div
@@ -106,6 +114,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
 
         <button
+          type="button"
           disabled={isEntering}
           onClick={onOpenGuide}
           className="coco-btn flex items-center gap-1.5 sm:gap-2 px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-none text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
@@ -147,6 +156,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
 
         <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           <button
+            type="button"
             disabled={isEntering}
             onClick={handlePressPlay}
             className="coco-cta flex items-center gap-2 px-5 py-2 sm:px-7 sm:py-3 rounded-none text-xs sm:text-sm font-bold tracking-wide whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-80"
@@ -156,6 +166,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </button>
 
           <button
+            type="button"
             disabled={downloadingHtml || isEntering}
             onClick={async () => {
               if (downloadingHtml || isEntering) return;

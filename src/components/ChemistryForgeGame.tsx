@@ -1,134 +1,315 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, FlaskConical, RotateCcw, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  CheckCircle2,
+  FlaskConical,
+  Heart,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+} from 'lucide-react';
 import { CHEMISTRY_ANATOMY_EXHIBIT } from '../data/projectContent';
 import { audioEngine } from '../engine/audioEngine';
+import { CharacterPortrait } from './CharacterPortrait';
 
 interface ChemistryForgeGameProps {
   isRelicEarned: boolean;
   onCompleteForge: () => void;
 }
 
-interface AnatomyStep {
+interface SurgicalRound {
   id: string;
-  partKey: 'skull' | 'chest' | 'joints_upper' | 'arms' | 'legs_upper' | 'legs_lower';
-  prompt: string;
-  options: { id: string; label: string; isCorrect: boolean }[];
-  fact: string;
+  tierNum: number;
+  speakerId: 'chem_adam' | 'chem_ali';
+  speakerName: string;
+  chirpHz: number;
+  pitch: number;
+  title: string;
+  lorePrompt: string;
+  targetPartTag: string;
+  color: string;
+  options: { label: string; sub: string; isCorrect: boolean; hint: string }[];
+  winLine: string;
 }
 
-const ANATOMY_STEPS: AnatomyStep[] = [
+const SURGICAL_ROUNDS: SurgicalRound[] = [
   {
-    id: 'step_skull',
-    partKey: 'skull',
-    prompt: 'Adam: "First! Protect the brain and bridge the shoulder to the chest!"',
+    id: 'r1',
+    tierNum: 1,
+    speakerId: 'chem_adam',
+    speakerName: 'Adam (Anatomy Lead)',
+    chirpHz: 255,
+    pitch: 0.94,
+    title: 'Round 1/6 · Cranial Crown (#1–2)',
+    lorePrompt:
+      'El Rey’s obsidian heat shatters fragile bones! First, select the bones that protect Don Cempa’s brain and link the shoulder to the chest:',
+    targetPartTag: 'CRANIUM + SHOULDER',
+    color: '#34D399',
     options: [
-      { id: 'a', label: 'Skull (#1) & Clavicle (#2)', isCorrect: true },
-      { id: 'b', label: 'Femur (#10) & Patella (#11)', isCorrect: false },
-      { id: 'c', label: 'Phalanges (#14) & Fibula (#13)', isCorrect: false },
+      {
+        label: 'Skull (#1) & Clavicle (#2)',
+        sub: 'Protects brain · links shoulder to chest',
+        isCorrect: true,
+        hint: '',
+      },
+      {
+        label: 'Patella (#11) & Fibula (#13)',
+        sub: 'Kneecap & slender shin bone',
+        isCorrect: false,
+        hint: 'Those belong to the lower legs! Check the head & collarbone.',
+      },
     ],
-    fact: 'Bone #1 Skull protects the brain; Bone #2 Clavicle connects the shoulder to the chest!',
+    winLine: 'Skull & Clavicle locked! Cranial armor initialized.',
   },
   {
-    id: 'step_chest',
-    partKey: 'chest',
-    prompt: 'Adam: "Anchor the breastbone, guard the heart & lungs, and support upright posture!"',
+    id: 'r2',
+    tierNum: 2,
+    speakerId: 'chem_adam',
+    speakerName: 'Adam (Anatomy Lead)',
+    chirpHz: 255,
+    pitch: 0.94,
+    title: 'Round 2/6 · Thoracic Cage & Core (#3–5)',
+    lorePrompt:
+      'Now shield the heart and lungs while stabilizing upright posture along the central column:',
+    targetPartTag: 'RIB CAGE + SPINE',
+    color: '#10B981',
     options: [
-      { id: 'a', label: 'Radius (#8) & Ulna (#9)', isCorrect: false },
-      { id: 'b', label: 'Sternum (#3), Rib Cage (#4) & Vertebral Column (#5)', isCorrect: true },
-      { id: 'c', label: 'Pivot Joint & Tibia (#12)', isCorrect: false },
+      {
+        label: 'Phalanges (#14) & Femur (#10)',
+        sub: 'Fingers, toes & thigh bone',
+        isCorrect: false,
+        hint: 'Phalanges are fingers/toes! Look at the breastbone, ribs, and spine.',
+      },
+      {
+        label: 'Sternum (#3), Rib cage (#4) & Vertebral column (#5)',
+        sub: 'Breastbone + rib shield + supporting spine',
+        isCorrect: true,
+        hint: '',
+      },
     ],
-    fact: 'Sternum (#3) anchors the Rib Cage (#4) around vital organs, backed by the Vertebral Column (#5).',
+    winLine: 'Sternum, Rib cage & Vertebral column anchored!',
   },
   {
-    id: 'step_joints_upper',
-    partKey: 'joints_upper',
-    prompt: 'Adam: "Which joints rotate the neck and give the shoulder full 360° motion?"',
+    id: 'r3',
+    tierNum: 3,
+    speakerId: 'chem_adam',
+    speakerName: 'Adam (Anatomy Lead)',
+    chirpHz: 255,
+    pitch: 0.94,
+    title: 'Round 3/6 · Pelvis (#6) & 3 Joint Locks',
+    lorePrompt:
+      'Don Cempa must turn his neck, swing his sword 360°, and bend knees/elbows cleanly. Calibrate the 3 Living Joints:',
+    targetPartTag: '3 LIVING JOINTS',
+    color: '#F59E0B',
     options: [
-      { id: 'a', label: 'Pivot Joint (neck) & Ball-and-Socket Joint (shoulder)', isCorrect: true },
-      { id: 'b', label: 'Hinge Joint (neck) & Clavicle (elbow)', isCorrect: false },
-      { id: 'c', label: 'Ball-and-Socket (knee) & Sternum (neck)', isCorrect: false },
+      {
+        label: 'Hinge (elbow/knee), Ball-and-Socket (shoulder/hip), Pivot (neck)',
+        sub: 'Bend/straighten · all directions · rotation',
+        isCorrect: true,
+        hint: '',
+      },
+      {
+        label: 'Pivot (kneecap), Hinge (rib cage), Locked Bone (shoulder)',
+        sub: 'Restricts rotation during combat',
+        isCorrect: false,
+        hint: 'Remember: Hinge bends elbow/knee, Ball-and-Socket moves shoulder/hip, Pivot rotates the neck!',
+      },
     ],
-    fact: 'Pivot joints rotate the neck, while Ball-and-Socket joints move in all directions at shoulder & hip!',
+    winLine: 'Pelvis & all 3 Living Joints calibrated!',
   },
   {
-    id: 'step_arms',
-    partKey: 'arms',
-    prompt: 'Ali: "Assemble the arm framework with a Hinge Joint and twisting forearm bones!"',
+    id: 'r4',
+    tierNum: 4,
+    speakerId: 'chem_ali',
+    speakerName: 'Ali (Embalming Chemist)',
+    chirpHz: 310,
+    pitch: 1.0,
+    title: 'Round 4/6 · Sword Arm Rig (#7–9 + Biceps)',
+    lorePrompt:
+      'To wield the Marigold Blade, forge the upper arm, twin forearm bones, and flexor muscle:',
+    targetPartTag: 'ARMS + BICEPS',
+    color: '#FB923C',
     options: [
-      { id: 'a', label: 'Humerus (#7), Radius (#8), Ulna (#9) & Biceps (Hinge Elbow)', isCorrect: true },
-      { id: 'b', label: 'Tibia (#12), Fibula (#13) & Quadriceps', isCorrect: false },
-      { id: 'c', label: 'Pelvis (#6) & Skull (#1)', isCorrect: false },
+      {
+        label: 'Humerus (#7), Radius (#8), Ulna (#9) & Biceps',
+        sub: 'Upper arm + forearm bones + arm-bending muscle',
+        isCorrect: true,
+        hint: '',
+      },
+      {
+        label: 'Clavicle (#2), Tibia (#12) & Quadriceps',
+        sub: 'Collarbone & shin bones',
+        isCorrect: false,
+        hint: 'Those belong to chest and legs! Pick Humerus, Radius, Ulna & Biceps.',
+      },
     ],
-    fact: 'Humerus (#7) + Radius (#8) & Ulna (#9) pair with the Hinge elbow and biceps to bend the arm!',
+    winLine: 'Sword arm bones & biceps flexed and armed!',
   },
   {
-    id: 'step_legs_upper',
-    partKey: 'legs_upper',
-    prompt: 'Ali: "Build the hip support, strongest thigh bone, and protective kneecap!"',
+    id: 'r5',
+    tierNum: 5,
+    speakerId: 'chem_ali',
+    speakerName: 'Ali (Embalming Chemist)',
+    chirpHz: 310,
+    pitch: 1.0,
+    title: 'Round 5/6 · Sky-Jump Legs & Core (#10–11)',
+    lorePrompt:
+      'Leaping volcanic caldera rocks takes strong thigh power, kneecap shields, and core stability:',
+    targetPartTag: 'FEMUR + QUADS + CORE',
+    color: '#38BDF8',
     options: [
-      { id: 'a', label: 'Sternum (#3), Clavicle (#2) & Spine', isCorrect: false },
-      { id: 'b', label: 'Pelvis (#6), Femur (#10), Patella (#11) & Quadriceps', isCorrect: true },
-      { id: 'c', label: 'Ulna (#9) & Phalanges (#14)', isCorrect: false },
+      {
+        label: 'Femur (#10), Patella (#11), Quadriceps + Abdominals & Back',
+        sub: 'Thigh + kneecap + squat/walk, core stability & posture',
+        isCorrect: true,
+        hint: '',
+      },
+      {
+        label: 'Skull (#1), Sternum (#3) & Forearm Ulna (#9)',
+        sub: 'Upper torso frame only',
+        isCorrect: false,
+        hint: 'Focus on thigh (Femur), kneecap (Patella), Quads, Core & Back posture!',
+      },
     ],
-    fact: 'Pelvis (#6) transfers weight into the Femur (#10) and Patella (#11) kneecap!',
+    winLine: 'Femur, Patella, Quads & Core posture fused!',
   },
   {
-    id: 'step_legs_lower',
-    partKey: 'legs_lower',
-    prompt: 'Ali: "Finish the shin, slender lower leg bone, and fingers & toes!"',
+    id: 'r6',
+    tierNum: 6,
+    speakerId: 'chem_ali',
+    speakerName: 'Ali (Embalming Chemist)',
+    chirpHz: 310,
+    pitch: 1.0,
+    title: 'Round 6/6 · Stance Base (#12–14)',
+    lorePrompt:
+      'Finish the 14-bone framework with the lower leg supports and precision digits for balance:',
+    targetPartTag: 'TIBIA + FIBULA + PHALANGES',
+    color: '#A78BFA',
     options: [
-      { id: 'a', label: 'Tibia (#12), Fibula (#13) & Phalanges (#14)', isCorrect: true },
-      { id: 'b', label: 'Skull (#1) & Humerus (#7)', isCorrect: false },
-      { id: 'c', label: 'Clavicle (#2) & Rib Cage (#4)', isCorrect: false },
+      {
+        label: 'Rib cage (#4) & Pivot neck joint',
+        sub: 'Thorax & neck support',
+        isCorrect: false,
+        hint: 'We need bones #12–14 at the shins, ankles, fingers, and toes!',
+      },
+      {
+        label: 'Tibia (#12), Fibula (#13) & Phalanges (#14)',
+        sub: 'Main shin + slender leg bone + fingers/toes',
+        isCorrect: true,
+        hint: '',
+      },
     ],
-    fact: 'All 14 bones, 3 joints, and core/back/limb muscles are locked in!',
+    winLine: 'All 14 Bones, 3 Joints & 4 Muscle Groups assembled! Prepare the Embalming Cauldron!',
   },
 ];
 
-const EMBALM_BUTTONS = [
-  { step: 1, title: 'Clean', detail: 'Wash off dirt & microbes', color: '#38BDF8' },
-  { step: 2, title: 'Inject', detail: 'Inject fluid into veins', color: '#A855F7' },
-  { step: 3, title: 'Preserve', detail: 'Halt biological decay', color: '#10B981' },
-  { step: 4, title: 'Seal', detail: 'Bandages & sealant', color: '#F59E0B' },
-  { step: 5, title: 'Store', detail: 'Cool, dry storage', color: '#F43F5E' },
+const EMBALM_STEPS = [
+  { step: 1, title: '1. Clean', detail: 'Wash dirt & microbes', color: '#38BDF8' },
+  { step: 2, title: '2. Inject', detail: 'Embalming fluid veins', color: '#A855F7' },
+  { step: 3, title: '3. Preserve', detail: 'Halt tissue decay', color: '#10B981' },
+  { step: 4, title: '4. Seal', detail: 'Cotton & bandages', color: '#F59E0B' },
+  { step: 5, title: '5. Store', detail: 'Cool, dry vault', color: '#F43F5E' },
 ];
 
-const PW = 160;
-const PH = 112;
+function drawLabAlchemist(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  coatCol: string,
+  trimCol: string,
+  label: string,
+  t: number,
+  speaking: boolean
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  const bob = speaking ? Math.abs(Math.sin(t * 9)) * 2 : Math.sin(t * 2.5) * 1;
+  ctx.translate(0, -bob);
+
+  // Coat & legs
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-5, -10, 4, 10);
+  ctx.fillRect(1, -10, 4, 10);
+  ctx.fillRect(-8, -28, 16, 19);
+  ctx.fillStyle = coatCol;
+  ctx.fillRect(-7, -27, 14, 17);
+  ctx.fillStyle = trimCol;
+  ctx.fillRect(-2, -26, 4, 14);
+  // Head & goggles
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-8, -42, 16, 15);
+  ctx.fillStyle = '#E6B89C';
+  ctx.fillRect(-6, -40, 12, 11);
+  ctx.fillStyle = trimCol;
+  ctx.fillRect(-7, -38, 14, 4); // Goggles strap
+  ctx.fillStyle = '#E0F2FE';
+  ctx.fillRect(-5, -37, 4, 3);
+  ctx.fillRect(1, -37, 4, 3);
+
+  ctx.fillStyle = '#090612';
+  ctx.fillRect(-18, -54, 36, 10);
+  ctx.fillStyle = trimCol;
+  ctx.font = 'bold 8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(label, 0, -46);
+  ctx.restore();
+}
 
 export const ChemistryForgeGame: React.FC<ChemistryForgeGameProps> = ({
   isRelicEarned,
   onCompleteForge,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [phase, setPhase] = useState<'anatomy' | 'embalming' | 'complete'>('anatomy');
-  const [stepIdx, setStepIdx] = useState(0);
-  const [embalmNext, setEmbalmNext] = useState(1);
+  const [phase, setPhase] = useState<'anatomy' | 'cauldron' | 'complete'>('anatomy');
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [hearts, setHearts] = useState(3);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
-  const [flashTimer, setFlashTimer] = useState(0);
+  const [embalmNext, setEmbalmNext] = useState(1);
+  const [gaugeDisplay, setGaugeDisplay] = useState(50);
 
-  // Shuffled flask order for embalming puzzle
-  const shuffledFlasks = useMemo(
-    () => [
-      EMBALM_BUTTONS[2],
-      EMBALM_BUTTONS[0],
-      EMBALM_BUTTONS[4],
-      EMBALM_BUTTONS[1],
-      EMBALM_BUTTONS[3],
-    ],
+  // Shuffled cauldron slots
+  const cauldronFlasks = useMemo(
+    () => [EMBALM_STEPS[2], EMBALM_STEPS[0], EMBALM_STEPS[4], EMBALM_STEPS[1], EMBALM_STEPS[3]],
     []
   );
 
-  const unlockedPartsCount = phase === 'anatomy' ? stepIdx : 6;
-  const sealedStepsCount = phase === 'complete' ? 5 : phase === 'embalming' ? embalmNext - 1 : 0;
+  // Pure ref animation state (never calls setState at 60fps!)
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const roundIdxRef = useRef(roundIdx);
+  roundIdxRef.current = roundIdx;
+  const embalmNextRef = useRef(embalmNext);
+  embalmNextRef.current = embalmNext;
+  const needleRef = useRef(50);
+  const burstTimerRef = useRef(0);
+  const chooseOptRef = useRef<(idx: number) => void>(() => {});
+  const pickFlaskRef = useRef<(stepNum: number) => void>(() => {});
+
+  const currentRound = SURGICAL_ROUNDS[roundIdx] ?? SURGICAL_ROUNDS[0];
 
   useEffect(() => {
-    if (flashTimer <= 0) return;
-    const t = window.setTimeout(() => setFlashTimer(0), 260);
-    return () => window.clearTimeout(t);
-  }, [flashTimer]);
+    if (phase === 'anatomy' && currentRound) {
+      audioEngine.speakDialogue(
+        currentRound.lorePrompt,
+        currentRound.chirpHz,
+        currentRound.pitch,
+        0.95,
+        'en-US'
+      );
+    } else if (phase === 'cauldron') {
+      audioEngine.speakDialogue(
+        'Now brew the five embalming chemistry steps in exact order: Clean, Inject, Preserve, Seal, and Store! Time your pour in the emerald zone for perfect calibration.',
+        310,
+        1.0,
+        0.95,
+        'en-US'
+      );
+    }
+    return () => {
+      audioEngine.stopSpeech();
+    };
+  }, [phase, roundIdx]);
 
-  // Drawn 14fps Pixel Skeleton + Alchemy Cauldron Canvas
+  // 60fps Lab Blueprint + Bubbling Cauldron Canvas (Throttled UI readout ~8Hz)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -136,325 +317,543 @@ export const ChemistryForgeGame: React.FC<ChemistryForgeGameProps> = ({
     if (!ctx) return;
 
     let rafId = 0;
-    const start = performance.now();
-    let lastFrame = -1;
+    let last = performance.now();
+    const start = last;
+    let lastUiSync = 0;
 
-    const px = (x: number, y: number, w: number, h: number, col: string, ink = false) => {
-      const rx = Math.round(x);
-      const ry = Math.round(y);
-      const rw = Math.round(w);
-      const rh = Math.round(h);
-      if (ink) {
-        ctx.fillStyle = '#090612';
-        ctx.fillRect(rx - 1, ry - 1, rw + 2, rh + 2);
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const t = (now - start) / 1000;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 10 && rect.height > 10) {
+        const tw = Math.round(rect.width * dpr);
+        const th = Math.round(rect.height * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw;
+          canvas.height = th;
+        }
       }
-      ctx.fillStyle = col;
-      ctx.fillRect(rx, ry, rw, rh);
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+
+      burstTimerRef.current = Math.max(0, burstTimerRef.current - dt);
+      if (phaseRef.current === 'cauldron') {
+        needleRef.current = 50 + Math.sin(t * 2.4) * 44;
+        if (now - lastUiSync > 120) {
+          lastUiSync = now;
+          setGaugeDisplay(Math.round(needleRef.current));
+        }
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Warm candlelit apothecary studio backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0B0718');
+      bg.addColorStop(1, '#1A1130');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Apothecary blueprint grid
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.1)';
+      ctx.lineWidth = 1;
+      for (let gx = 20; gx < w; gx += 28) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 20; gy < h; gy += 28) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      const floorY = h - 14;
+      ctx.fillStyle = '#090612';
+      ctx.fillRect(0, floorY, w, 14);
+
+      // Left & Right Lab NPCs: Adam & Ali
+      drawLabAlchemist(
+        ctx,
+        Math.max(36, w * 0.14),
+        floorY,
+        '#065F46',
+        '#34D399',
+        'ADAM',
+        t,
+        phaseRef.current === 'anatomy' && roundIdxRef.current < 3
+      );
+      drawLabAlchemist(
+        ctx,
+        Math.min(w - 36, w * 0.86),
+        floorY,
+        '#9A3412',
+        '#FBBF24',
+        'ALI',
+        t,
+        phaseRef.current === 'cauldron' || roundIdxRef.current >= 3
+      );
+
+      // Center Operating Slab OR Cauldron
+      const cx = w * 0.5;
+      const doneTiers = phaseRef.current === 'anatomy' ? roundIdxRef.current : 6;
+
+      if (phaseRef.current === 'anatomy') {
+        const sy = Math.max(24, h * 0.16);
+        const scale = Math.max(0.75, Math.min(1.25, h / 170));
+        ctx.save();
+        ctx.translate(cx, sy);
+        ctx.scale(scale, scale);
+
+        const drawPart = (
+          lit: boolean,
+          activeTarget: boolean,
+          px: number,
+          py: number,
+          pw: number,
+          ph: number,
+          col = '#FAF5EE'
+        ) => {
+          if (activeTarget) {
+            ctx.strokeStyle = Math.sin(t * 8) > 0 ? '#FEF08A' : '#10B981';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px - 2, py - 2, pw + 4, ph + 4);
+          }
+          ctx.fillStyle = lit ? col : 'rgba(148, 163, 184, 0.22)';
+          ctx.fillRect(px, py, pw, ph);
+        };
+
+        // #1 Skull & #2 Clavicle (Tier 1)
+        drawPart(doneTiers >= 1, doneTiers === 0, -11, 0, 22, 18, '#FAF5EE');
+        drawPart(doneTiers >= 1, doneTiers === 0, -16, 20, 32, 4, '#34D399');
+        // #3 Sternum, #4 Ribs & #5 Spine (Tier 2)
+        drawPart(doneTiers >= 2, doneTiers === 1, -3, 25, 6, 30, '#10B981');
+        drawPart(doneTiers >= 2, doneTiers === 1, -13, 28, 26, 4);
+        drawPart(doneTiers >= 2, doneTiers === 1, -11, 36, 22, 4);
+        drawPart(doneTiers >= 2, doneTiers === 1, -9, 44, 18, 4);
+        // #6 Pelvis & 3 Joints (Tier 3)
+        drawPart(doneTiers >= 3, doneTiers === 2, -12, 56, 24, 8, '#F59E0B');
+        if (doneTiers >= 3 || doneTiers === 2) {
+          ctx.fillStyle = doneTiers >= 3 ? '#F59E0B' : 'rgba(245,158,11,0.45)';
+          ctx.fillRect(-3, 17, 6, 4); // Pivot neck
+          ctx.fillRect(-20, 20, 5, 5); // Ball-and-socket shoulders
+          ctx.fillRect(15, 20, 5, 5);
+        }
+        // #7-9 Arms + Biceps (Tier 4)
+        drawPart(doneTiers >= 4, doneTiers === 3, -23, 26, 6, 28, '#FB923C');
+        drawPart(doneTiers >= 4, doneTiers === 3, 17, 26, 6, 28, '#FB923C');
+        // #10-11 Femur & Patella (Tier 5)
+        drawPart(doneTiers >= 5, doneTiers === 4, -11, 66, 8, 22, '#38BDF8');
+        drawPart(doneTiers >= 5, doneTiers === 4, 3, 66, 8, 22, '#38BDF8');
+        // #12-14 Tibia, Fibula & Phalanges (Tier 6)
+        drawPart(doneTiers >= 6, doneTiers === 5, -11, 90, 8, 24, '#A78BFA');
+        drawPart(doneTiers >= 6, doneTiers === 5, 3, 90, 8, 24, '#A78BFA');
+
+        ctx.restore();
+      } else {
+        // Stage 2: Bubbling Embalming Cauldron + Sweet-Spot Thermal Bar
+        const cy = h * 0.52;
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(cx - 52, cy - 12, 104, 52);
+        ctx.strokeStyle = '#090612';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(cx - 52, cy - 12, 104, 52);
+
+        const liquidCol =
+          phaseRef.current === 'complete'
+            ? '#FDE047'
+            : embalmNextRef.current >= 4
+            ? '#10B981'
+            : '#38BDF8';
+        ctx.fillStyle = liquidCol;
+        ctx.fillRect(cx - 46, cy - 18, 92, 10);
+
+        for (let b = 0; b < 8; b++) {
+          const bx = cx - 38 + ((b * 16 + t * 24) % 76);
+          const by = cy - 22 - ((t * 40 + b * 12) % 42);
+          ctx.fillStyle = b % 2 === 0 ? liquidCol : '#FEF08A';
+          ctx.beginPath();
+          ctx.arc(bx, by, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Thermal Calibration Bar above cauldron
+        if (phaseRef.current === 'cauldron') {
+          const barW = Math.min(220, w * 0.44);
+          const bx = cx - barW * 0.5;
+          const by = 14;
+          ctx.fillStyle = '#090612';
+          ctx.fillRect(bx - 2, by - 2, barW + 4, 14);
+          ctx.fillStyle = '#1E1B4B';
+          ctx.fillRect(bx, by, barW, 10);
+          // Sweet zone (35..75)
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.75)';
+          ctx.fillRect(bx + barW * 0.35, by, barW * 0.4, 10);
+          // Moving Needle
+          const nx = bx + (needleRef.current / 100) * barW;
+          ctx.fillStyle = '#FEF08A';
+          ctx.fillRect(nx - 2, by - 3, 4, 16);
+        }
+      }
+
+      if (burstTimerRef.current > 0) {
+        for (let s = 0; s < 10; s++) {
+          const ang = (s / 10) * Math.PI * 2 + t * 4;
+          const r = 24 + (1 - burstTimerRef.current) * 35;
+          ctx.fillStyle = s % 2 === 0 ? '#FEF08A' : '#34D399';
+          ctx.fillRect(cx + Math.cos(ang) * r, h * 0.45 + Math.sin(ang) * r, 4, 4);
+        }
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(tick);
     };
 
-    const loop = (now: number) => {
-      const sec = (now - start) / 1000;
-      const frame = Math.floor(sec * 14);
-      if (frame === lastFrame) {
-        rafId = requestAnimationFrame(loop);
-        return;
-      }
-      lastFrame = frame;
-
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = '#0E0A1C';
-      ctx.fillRect(0, 0, PW, PH);
-
-      // Lab Wall Bricks & Stone Bench
-      px(0, 92, PW, 20, '#1E293B', true);
-      px(10, 12, 68, 80, '#17122D', true);
-
-      // Skeleton Blueprint Silhouette inside stone frame
-      const boneCol = phase === 'complete' ? '#FEF08A' : '#FAF5EE';
-      const glowGold = phase === 'complete' || sealedStepsCount >= 3;
-      const cx = 44;
-
-      // Dim outline slots
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.2)';
-      ctx.fillRect(cx - 8, 18, 16, 14); // Skull slot
-      ctx.fillRect(cx - 9, 34, 18, 20); // Rib/Spine slot
-      ctx.fillRect(cx - 17, 34, 6, 20); // L Arm
-      ctx.fillRect(cx + 11, 34, 6, 20); // R Arm
-      ctx.fillRect(cx - 8, 56, 6, 28); // L Leg
-      ctx.fillRect(cx + 2, 56, 6, 28); // R Leg
-
-      // 1) Skull + Clavicle
-      if (unlockedPartsCount >= 1) {
-        px(cx - 7, 18, 14, 12, boneCol, true);
-        ctx.fillStyle = glowGold ? '#10B981' : '#090612';
-        ctx.fillRect(cx - 4, 22, 3, 3);
-        ctx.fillRect(cx + 1, 22, 3, 3);
-        px(cx - 10, 32, 20, 3, boneCol, true);
-      }
-      // 2) Chest & Spine
-      if (unlockedPartsCount >= 2) {
-        px(cx - 2, 35, 4, 20, boneCol, true);
-        px(cx - 8, 37, 16, 3, boneCol, true);
-        px(cx - 7, 42, 14, 3, boneCol, true);
-        px(cx - 6, 47, 12, 3, boneCol, true);
-      }
-      // 3) Joints highlight
-      if (unlockedPartsCount >= 3) {
-        const pulse = frame % 4 < 2 ? '#F59E0B' : '#34D399';
-        px(cx - 2, 30, 4, 3, pulse);
-        px(cx - 13, 33, 4, 4, pulse);
-        px(cx + 9, 33, 4, 4, pulse);
-      }
-      // 4) Arms
-      if (unlockedPartsCount >= 4) {
-        px(cx - 16, 36, 4, 18, boneCol, true);
-        px(cx + 12, 36, 4, 18, boneCol, true);
-      }
-      // 5) Pelvis + Thighs
-      if (unlockedPartsCount >= 5) {
-        px(cx - 9, 54, 18, 5, boneCol, true);
-        px(cx - 8, 60, 5, 11, boneCol, true);
-        px(cx + 3, 60, 5, 11, boneCol, true);
-      }
-      // 6) Shin + Feet
-      if (unlockedPartsCount >= 6) {
-        px(cx - 8, 72, 5, 13, boneCol, true);
-        px(cx + 3, 72, 5, 13, boneCol, true);
-        px(cx - 10, 85, 7, 3, '#F59E0B', true);
-        px(cx + 3, 85, 7, 3, '#F59E0B', true);
-      }
-
-      // RIGHT HALF: Alchemy Cauldron & 5 Embalming Bottles
-      const potX = 118;
-      px(potX - 18, 64, 36, 24, '#334155', true);
-      px(potX - 20, 61, 40, 5, '#475569', true);
-      const liquidCol =
-        sealedStepsCount >= 5
-          ? '#FDE047'
-          : sealedStepsCount >= 3
-          ? '#10B981'
-          : sealedStepsCount >= 1
-          ? '#38BDF8'
-          : '#312E81';
-      px(potX - 16, 62, 32, 3, liquidCol);
-
-      // Bubbles rising from cauldron
-      for (let b = 0; b < 3 + sealedStepsCount * 2; b++) {
-        const bx = potX - 12 + ((b * 9 + frame) % 24);
-        const by = 59 - ((frame * 2 + b * 7) % 28);
-        ctx.fillStyle = b % 2 === 0 ? liquidCol : '#FEF08A';
-        ctx.fillRect(bx, by, 2, 2);
-      }
-
-      // 5 Mini Seal Orbs above Cauldron
-      for (let s = 0; s < 5; s++) {
-        const lit = s < sealedStepsCount;
-        px(88 + s * 13, 24 - (lit && frame % 4 < 2 ? 1 : 0), 8, 8, lit ? EMBALM_BUTTONS[s].color : '#1E1538', true);
-      }
-
-      if (flashTimer > 0) {
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
-        ctx.fillRect(0, 0, PW, PH);
-      }
-
-      rafId = requestAnimationFrame(loop);
-    };
-
-    rafId = requestAnimationFrame(loop);
+    rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [unlockedPartsCount, sealedStepsCount, phase, flashTimer]);
+  }, []);
 
-  const currentAnatomy = ANATOMY_STEPS[stepIdx];
+  const handleChooseOption = (opt: SurgicalRound['options'][number]) => {
+    if (phase !== 'anatomy' || !currentRound) return;
+    audioEngine.playUiClick();
 
-  const handlePickAnatomy = (isCorrect: boolean) => {
-    if (!currentAnatomy) return;
-    if (isCorrect) {
-      audioEngine.playMarigoldPickup(stepIdx + 1);
-      setFlashTimer(1);
-      setFeedback({ ok: true, msg: currentAnatomy.fact });
-      if (stepIdx + 1 >= ANATOMY_STEPS.length) {
-        window.setTimeout(() => {
-          setPhase('embalming');
+    if (opt.isCorrect) {
+      burstTimerRef.current = 0.7;
+      audioEngine.playMarigoldPickup(roundIdx + 1);
+      setFeedback({ ok: true, msg: currentRound.winLine });
+      if (roundIdx + 1 >= SURGICAL_ROUNDS.length) {
+        setPhase('cauldron');
+        setEmbalmNext(1);
+      } else {
+        setRoundIdx((r) => r + 1);
+      }
+    } else {
+      setHearts((prev) => (prev <= 1 ? 3 : prev - 1));
+      setFeedback({ ok: false, msg: opt.hint });
+    }
+  };
+
+  const handlePickFlask = useCallback(
+    (stepNum: number) => {
+      if (phase !== 'cauldron') return;
+      if (stepNum === embalmNext) {
+        const inZone = needleRef.current >= 32 && needleRef.current <= 78;
+        burstTimerRef.current = 0.7;
+        audioEngine.playMarigoldPickup(stepNum + 2);
+
+        if (stepNum === 5) {
+          setEmbalmNext(6);
+          setPhase('complete');
+          setFeedback(null);
+          audioEngine.playRelicUnlock();
+          audioEngine.speakDialogue(
+            CHEMISTRY_ANATOMY_EXHIBIT.conclusion,
+            255,
+            0.95,
+            0.94,
+            'en-US'
+          );
+        } else {
+          setEmbalmNext(stepNum + 1);
           setFeedback({
             ok: true,
-            msg: 'Skeleton assembled! Now brew the 5 Embalming Steps in exact order (1 → 5)!',
+            msg: inZone
+              ? `Perfect emerald calibration on Step ${stepNum}! Now pour Step ${stepNum + 1}.`
+              : `Step ${stepNum} sealed! Now pour Step ${stepNum + 1} (Clean → Inject → Preserve → Seal → Store).`,
           });
-        }, 700);
+        }
       } else {
-        setStepIdx((i) => i + 1);
+        audioEngine.playUiClick();
+        setHearts((prev) => (prev <= 1 ? 3 : prev - 1));
+        setFeedback({
+          ok: false,
+          msg: `Wrong sequence! Follow the 5 steps in order: Step ${embalmNext} of 5 comes next.`,
+        });
       }
-    } else {
-      audioEngine.playUiClick();
-      setFeedback({
-        ok: false,
-        msg: 'Check Adam & Ali’s clues — pick the matching bone or joint group!',
-      });
-    }
-  };
+    },
+    [phase, embalmNext]
+  );
 
-  const handlePickFlask = (stepNum: number) => {
-    if (phase !== 'embalming') return;
-    if (stepNum === embalmNext) {
-      audioEngine.playMarigoldPickup(stepNum + 2);
-      setFlashTimer(1);
-      const info = EMBALM_BUTTONS[stepNum - 1];
-      if (stepNum === 5) {
-        setEmbalmNext(6);
-        setPhase('complete');
-        audioEngine.playRelicUnlock();
-        setFeedback({
-          ok: true,
-          msg: CHEMISTRY_ANATOMY_EXHIBIT.conclusion,
-        });
-        onCompleteForge();
-      } else {
-        setEmbalmNext(stepNum + 1);
-        setFeedback({
-          ok: true,
-          msg: `Step ${stepNum} (${info.title}) locked! Choose Step ${stepNum + 1} next.`,
-        });
-      }
-    } else {
-      audioEngine.playUiClick();
-      setFeedback({
-        ok: false,
-        msg: `Order matters! Right now the cauldron needs Step ${embalmNext} of 5 (Clean → Inject → Preserve → Seal → Store).`,
-      });
-    }
+  chooseOptRef.current = (idx: number) => {
+    const opt = currentRound?.options[idx];
+    if (opt) handleChooseOption(opt);
   };
+  pickFlaskRef.current = handlePickFlask;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      const numMap: Record<string, number> = {
+        Digit1: 1,
+        Numpad1: 1,
+        Digit2: 2,
+        Numpad2: 2,
+        Digit3: 3,
+        Numpad3: 3,
+        Digit4: 4,
+        Numpad4: 4,
+        Digit5: 5,
+        Numpad5: 5,
+      };
+      const num = numMap[e.code];
+      if (!num) return;
+
+      if (phaseRef.current === 'anatomy' && num <= 2) {
+        e.preventDefault();
+        chooseOptRef.current(num - 1);
+      } else if (phaseRef.current === 'cauldron' && num >= 1 && num <= 5) {
+        e.preventDefault();
+        pickFlaskRef.current(num);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const handleReset = () => {
     audioEngine.playUiClick();
     setPhase('anatomy');
-    setStepIdx(0);
-    setEmbalmNext(1);
+    setRoundIdx(0);
+    setHearts(3);
     setFeedback(null);
+    setEmbalmNext(1);
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-0">
-      {/* LEFT: Drawn Pixel Anatomy Slab & Cauldron */}
-      <div className="lg:col-span-6 bg-[#090612] border-[3px] border-[#090612] flex flex-col justify-between p-3">
-        <div className="flex items-center justify-between gap-2 pb-2">
-          <div className="flex items-center gap-2 font-pixel text-[9px] text-emerald-300">
-            <FlaskConical className="w-4 h-4" />
-            <span>
-              {phase === 'anatomy'
-                ? `PHASE 1 · BONES (${unlockedPartsCount}/6)`
-                : phase === 'embalming'
-                ? `PHASE 2 · EMBALMING (${sealedStepsCount}/5)`
-                : 'VESSEL PRESERVED!'}
-            </span>
+    <div className="flex flex-col gap-2 flex-1 min-h-0 select-none">
+      {/* Compact Lab Status Strip */}
+      <div className="shrink-0 bg-[#120B24] border-2 border-[#090612] px-2.5 py-1.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <FlaskConical className="w-4 h-4 text-emerald-300 shrink-0" />
+          <span className="font-mono-num text-[11px] sm:text-xs font-bold text-amber-200 truncate">
+            {phase === 'anatomy'
+              ? `Anatomy Forge · ${roundIdx + 1}/6 Systems (${currentRound.targetPartTag})`
+              : phase === 'cauldron'
+              ? `Embalming Rite · Step ${embalmNext}/5 (Gauge ${gaugeDisplay}%)`
+              : 'Calavera Vessel Preserved!'}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-0.5">
+            {[1, 2, 3].map((i) => (
+              <Heart
+                key={i}
+                className={`w-3.5 h-3.5 ${i <= hearts ? 'text-rose-500 fill-rose-500' : 'text-slate-600'}`}
+              />
+            ))}
           </div>
           <button
             type="button"
-            onClick={handleReset}
-            className="coco-btn flex items-center gap-1 px-2.5 py-1 rounded-none text-[11px] font-bold cursor-pointer"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleReset();
+            }}
+            className="coco-btn min-h-[36px] px-2 py-1 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
           >
-            <RotateCcw className="w-3 h-3 text-amber-300" />
-            <span>Restart</span>
+            <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
+            <span className="hidden sm:inline">Restart</span>
           </button>
-        </div>
-
-        <div className="relative flex-1 flex items-center justify-center bg-[#07050D] border-2 border-emerald-400/30 overflow-hidden">
-          <canvas
-            ref={canvasRef}
-            width={PW}
-            height={PH}
-            className="w-full h-auto max-h-[54vh] aspect-[160/112] block"
-            style={{ imageRendering: 'pixelated' }}
-          />
-          <div className="pointer-events-none absolute inset-0 gba-scanlines opacity-30" />
         </div>
       </div>
 
-      {/* RIGHT: Interactive Academic Gameplay Panel */}
-      <div className="lg:col-span-6 coco-panel rounded-none p-4 flex flex-col justify-between gap-3 overflow-y-auto studio-scroll">
-        {phase === 'anatomy' && currentAnatomy && (
-          <div className="space-y-3">
-            <div className="font-mono-num text-xs font-bold uppercase tracking-wider text-emerald-300">
-              Anatomy Assembly · Step {stepIdx + 1} / {ANATOMY_STEPS.length}
+      {/* Live Visual Apothecary & Skeleton Slab */}
+      <div className="relative h-[165px] sm:h-[210px] shrink-0 bg-[#07050D] border-2 border-emerald-400/35 overflow-hidden">
+        <canvas ref={canvasRef} className="w-full h-full block" />
+      </div>
+
+      {/* Interactive Voiced Dialogue + Controls Area */}
+      <div className="flex-1 min-h-0 overflow-y-auto studio-scroll flex flex-col gap-2">
+        {phase === 'anatomy' && currentRound && (
+          <div className="coco-panel coco-ornate p-2.5 sm:p-3.5 space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 border-2 border-[#090612] bg-[#120B24] overflow-hidden">
+                <CharacterPortrait
+                  characterId={currentRound.speakerId}
+                  isSpeaking={false}
+                  accentColor={currentRound.color}
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-pixel text-[8px] sm:text-[9px] text-emerald-300 truncate">
+                    {currentRound.speakerName} · {currentRound.title}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      audioEngine.speakDialogue(
+                        currentRound.lorePrompt,
+                        currentRound.chirpHz,
+                        currentRound.pitch,
+                        0.95,
+                        'en-US'
+                      );
+                    }}
+                    className="coco-btn p-1.5 text-amber-300 shrink-0 cursor-pointer"
+                    title="Listen"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-xs sm:text-sm font-semibold text-[#FAF5EE] mt-1 leading-snug">
+                  {currentRound.lorePrompt}
+                </p>
+              </div>
             </div>
-            <p className="text-sm sm:text-base font-bold text-[#FAF5EE] bg-[#120B24] border-2 border-[#090612] p-3.5 leading-relaxed">
-              {currentAnatomy.prompt}
-            </p>
-            <div className="space-y-2">
-              {currentAnatomy.options.map((opt) => (
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {currentRound.options.map((opt, idx) => (
                 <button
-                  key={opt.id}
+                  key={idx}
                   type="button"
-                  onClick={() => handlePickAnatomy(opt.isCorrect)}
-                  className="coco-btn w-full text-left px-4 py-3 rounded-none text-xs sm:text-sm font-semibold hover:border-amber-300 cursor-pointer"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleChooseOption(opt);
+                  }}
+                  className="coco-btn min-h-[48px] px-3 py-2 text-left hover:border-amber-300 cursor-pointer flex items-center justify-between gap-2"
                 >
-                  {opt.label}
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-[#FAF5EE]">{opt.label}</div>
+                    <div className="text-[11px] text-amber-200/75 mt-0.5">{opt.sub}</div>
+                  </div>
+                  <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold shrink-0">
+                    {idx + 1}
+                  </span>
                 </button>
               ))}
             </div>
+
+            {feedback && (
+              <div
+                className={`px-3 py-1.5 border border-[#090612] text-xs font-semibold ${
+                  feedback.ok ? 'bg-emerald-950 text-emerald-200' : 'bg-rose-950 text-rose-200'
+                }`}
+              >
+                {feedback.msg}
+              </div>
+            )}
           </div>
         )}
 
-        {phase === 'embalming' && (
-          <div className="space-y-3">
-            <div className="font-mono-num text-xs font-bold uppercase tracking-wider text-amber-300">
-              Alchemical Preservation Brew · Next Step: #{embalmNext} of 5
+        {phase === 'cauldron' && (
+          <div className="coco-panel coco-ornate p-2.5 sm:p-3.5 space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <div className="shrink-0 w-12 h-12 sm:w-14 sm:h-14 border-2 border-[#090612] bg-[#120B24] overflow-hidden">
+                <CharacterPortrait
+                  characterId="chem_ali"
+                  isSpeaking={false}
+                  accentColor="#EA580C"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-pixel text-[8px] sm:text-[9px] text-amber-300">
+                    Ali · 5 Embalming Rites (Next: Step {embalmNext}/5)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      audioEngine.speakDialogue(
+                        'Brew all five steps in exact order: Clean, Inject, Preserve, Seal, and Store!',
+                        310,
+                        1.0,
+                        0.95,
+                        'en-US'
+                      )
+                    }
+                    className="coco-btn p-1.5 text-amber-300 shrink-0 cursor-pointer"
+                    title="Listen"
+                  >
+                    <Volume2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <p className="text-xs text-[#FAF5EE]/90 mt-1">
+                  Tap the reagents in exact alchemical sequence! Strike inside the emerald bar zone for peak stability.
+                </p>
+              </div>
             </div>
-            <p className="text-sm font-bold text-[#FAF5EE] bg-[#120B24] border-2 border-[#090612] p-3.5">
-              Ali: &ldquo;Select the five embalming steps in exact laboratory order so Don Cempa’s calavera vessel stays preserved!&rdquo;
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {shuffledFlasks.map((btn) => {
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {cauldronFlasks.map((btn) => {
                 const done = btn.step < embalmNext;
                 return (
                   <button
                     key={btn.step}
                     type="button"
                     disabled={done}
-                    onClick={() => handlePickFlask(btn.step)}
-                    className={`p-3 border-2 text-left transition-colors ${
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      handlePickFlask(btn.step);
+                    }}
+                    className={`min-h-[48px] px-2.5 py-2 border-2 text-left transition-colors ${
                       done
-                        ? 'bg-emerald-950/60 border-emerald-400 text-emerald-100 cursor-default'
-                        : 'coco-btn cursor-pointer hover:border-amber-300'
+                        ? 'bg-emerald-950/75 border-emerald-400 text-emerald-100'
+                        : 'coco-btn hover:border-amber-300 cursor-pointer'
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm" style={{ color: done ? '#34D399' : btn.color }}>
-                        {btn.title}
-                      </span>
-                      {done && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
+                    <div className="text-xs font-bold" style={{ color: done ? '#34D399' : btn.color }}>
+                      {btn.title} {done ? '✓' : ''}
                     </div>
-                    <div className="text-[11px] text-[#FAF5EE]/75 mt-0.5">{btn.detail}</div>
+                    <div className="text-[10px] text-[#FAF5EE]/75 truncate">{btn.detail}</div>
                   </button>
                 );
               })}
             </div>
-          </div>
-        )}
 
-        {phase === 'complete' && (
-          <div className="space-y-3 py-4 text-center">
-            <Sparkles className="w-10 h-10 text-amber-300 mx-auto" />
-            <h4 className="font-crest text-xl font-bold text-[#FAF5EE]">
-              Calavera Vessel Preserved!
-            </h4>
-            <p className="text-xs sm:text-sm text-[#FAF5EE]/85 leading-relaxed">
-              {CHEMISTRY_ANATOMY_EXHIBIT.conclusion}
-            </p>
-            {(isRelicEarned || sealedStepsCount >= 5) && (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-950 border-2 border-emerald-400 text-xs font-bold text-emerald-200">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Chemistry Seal Earned</span>
+            {feedback && (
+              <div
+                className={`px-3 py-1.5 border border-[#090612] text-xs font-semibold ${
+                  feedback.ok ? 'bg-emerald-950 text-emerald-200' : 'bg-rose-950 text-rose-200'
+                }`}
+              >
+                {feedback.msg}
               </div>
             )}
           </div>
         )}
 
-        {feedback && (
-          <div
-            className={`px-3.5 py-2.5 border-2 border-[#090612] text-xs font-semibold leading-snug ${
-              feedback.ok ? 'bg-emerald-950/80 text-emerald-100' : 'bg-rose-950/80 text-rose-100'
-            }`}
-          >
-            {feedback.msg}
+        {phase === 'complete' && (
+          <div className="coco-panel coco-ornate p-4 text-center space-y-3">
+            <Sparkles className="w-9 h-9 text-amber-300 mx-auto" />
+            <h4 className="font-crest text-lg font-bold text-[#FAF5EE]">
+              Calavera Vessel Preserved!
+            </h4>
+            <p className="text-xs sm:text-sm text-[#FAF5EE]/90 leading-relaxed max-w-xl mx-auto">
+              {CHEMISTRY_ANATOMY_EXHIBIT.conclusion}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {!isRelicEarned ? (
+                <button
+                  type="button"
+                  onClick={onCompleteForge}
+                  className="coco-cta min-h-[44px] px-5 py-2 text-xs font-bold cursor-pointer"
+                >
+                  Claim Chemistry Seal
+                </button>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-950 border border-emerald-400 text-xs font-bold text-emerald-200">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Chemistry Seal Earned</span>
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={handleReset}
+                className="coco-btn min-h-[44px] px-4 py-2 text-xs font-bold cursor-pointer"
+              >
+                Replay Lab
+              </button>
+            </div>
           </div>
         )}
       </div>

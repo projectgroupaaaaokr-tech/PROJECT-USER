@@ -358,15 +358,12 @@ export const ChemistryInteractivePage: React.FC<ChemistryInteractivePageProps> =
         if (prev.has(spot.id)) return prev;
         const next = new Set(prev);
         next.add(spot.id);
-        if (next.size >= 3 && !isRelicEarned) {
-          onCompleteExhibit();
-        }
         return next;
       });
       centerTreeOnNode(spot.id);
       audioEngine.speakDialogue(spot.explanation, spot.chirpHz, spot.voicePitch, 0.96, 'en-US');
     },
-    [centerTreeOnNode, isRelicEarned, onCompleteExhibit]
+    [centerTreeOnNode]
   );
 
   // Typewriter effect + gentle vocal chirp blips
@@ -395,6 +392,32 @@ export const ChemistryInteractivePage: React.FC<ChemistryInteractivePageProps> =
       window.clearInterval(interval);
     };
   }, [selectedSpot, replayNonce]);
+
+  useEffect(() => {
+    if (mode !== 'codex') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'Escape' && selectedSpot) {
+        e.preventDefault();
+        audioEngine.stopSpeech();
+        setSelectedId(null);
+      } else if (e.code === 'ArrowLeft' && currentIdx > 0) {
+        e.preventDefault();
+        selectHotspot(CHEMISTRY_INTERACTIVE_HOTSPOTS[currentIdx - 1]);
+      } else if (e.code === 'ArrowRight') {
+        if (currentIdx >= 0 && currentIdx < CHEMISTRY_INTERACTIVE_HOTSPOTS.length - 1) {
+          e.preventDefault();
+          selectHotspot(CHEMISTRY_INTERACTIVE_HOTSPOTS[currentIdx + 1]);
+        } else if (!selectedSpot) {
+          e.preventDefault();
+          selectHotspot(recommendedNextSpot);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mode, selectedSpot, currentIdx, selectHotspot, recommendedNextSpot]);
 
   useEffect(() => {
     return () => {
@@ -502,12 +525,23 @@ export const ChemistryInteractivePage: React.FC<ChemistryInteractivePageProps> =
               <h3 className="font-crest text-base sm:text-lg font-bold text-[#FAF5EE] truncate">
                 {CHEMISTRY_ANATOMY_EXHIBIT.title} · Apothecary Archive
               </h3>
-              {(isRelicEarned || visitedIds.size >= 3) && (
+              {isRelicEarned ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Restored</span>
+                  <span>Sealed</span>
                 </span>
-              )}
+              ) : visitedIds.size >= 3 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playRelicUnlock();
+                    onCompleteExhibit();
+                  }}
+                  className="coco-cta px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                >
+                  Claim Seal
+                </button>
+              ) : null}
             </div>
             <p className="text-[11px] text-amber-100/75 truncate">
               Sacred Apothecary Codex · Keepers Adam &amp; Ali ·{' '}
@@ -1066,8 +1100,8 @@ export const ChemistryInteractivePage: React.FC<ChemistryInteractivePageProps> =
   }
 
   return (
-    <div className="fixed inset-0 z-30 bg-[#090612]/90 flex items-center justify-center p-2 sm:p-4">
-      <div className="coco-panel coco-ornate rounded-none w-[97vw] max-w-[1480px] h-[94vh] p-3 sm:p-4 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-30 bg-[#090612]/90 flex items-center justify-center p-0 sm:p-4">
+      <div className="coco-panel coco-ornate rounded-none w-full h-[100dvh] sm:w-[97vw] sm:max-w-[1480px] sm:h-[94dvh] p-2 sm:p-4 flex flex-col overflow-y-auto sm:overflow-hidden studio-scroll">
         {body}
       </div>
     </div>

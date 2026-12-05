@@ -560,7 +560,11 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
               <span>+{quest.rewardCoins}</span>
             </div>
             <button
-              onClick={onClose}
+              type="button"
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onClose();
+              }}
               title="Close"
               className="coco-btn p-2 cursor-pointer"
             >
@@ -596,7 +600,11 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
             <div className="flex flex-wrap items-center justify-center gap-2">
               {questId === 'pinata_mercado' && (
                 <button
-                  onClick={handlePinataStrike}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handlePinataStrike();
+                  }}
                   className="coco-cta px-6 py-2.5 text-sm font-bold cursor-pointer"
                 >
                   STRIKE PIÑATA
@@ -606,19 +614,31 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
               {questId === 'mariachi_serenata' && (
                 <>
                   <button
-                    onClick={() => handleMariachiLane(0)}
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      handleMariachiLane(0);
+                    }}
                     className="coco-btn px-4 py-2 text-xs font-bold text-amber-200 cursor-pointer"
                   >
                     TRUMPET
                   </button>
                   <button
-                    onClick={() => handleMariachiLane(1)}
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      handleMariachiLane(1);
+                    }}
                     className="coco-btn px-4 py-2 text-xs font-bold text-pink-200 cursor-pointer"
                   >
                     GUITAR
                   </button>
                   <button
-                    onClick={() => handleMariachiLane(2)}
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      handleMariachiLane(2);
+                    }}
                     className="coco-btn px-4 py-2 text-xs font-bold text-sky-200 cursor-pointer"
                   >
                     MARACAS
@@ -630,9 +650,13 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
                 <>
                   {[0, 1, 2, 3].map((idx) => (
                     <button
+                      type="button"
                       key={idx}
                       disabled={gameRef.current.candlesLit[idx]}
-                      onClick={() => handleLightCandle(idx)}
+                      onClick={(e) => {
+                        e.currentTarget.blur();
+                        handleLightCandle(idx);
+                      }}
                       className={`coco-btn px-3.5 py-2 text-xs font-bold cursor-pointer ${
                         gameRef.current.candlesLit[idx]
                           ? 'opacity-50 text-emerald-300'
@@ -647,7 +671,11 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
 
               {questId === 'chest_observatorio' && (
                 <button
-                  onClick={handleTurnChestKey}
+                  type="button"
+                  onClick={(e) => {
+                    e.currentTarget.blur();
+                    handleTurnChestKey();
+                  }}
                   className="coco-cta px-6 py-2.5 text-sm font-bold cursor-pointer"
                 >
                   TURN STAR KEY
@@ -657,7 +685,11 @@ export const SideQuestModal: React.FC<SideQuestModalProps> = ({
           ) : (
             <div className="flex items-center justify-center gap-3 pt-1">
               <button
-                onClick={() => onComplete(questId)}
+                type="button"
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  onComplete(questId);
+                }}
                 className="coco-cta flex items-center gap-2 px-6 py-2.5 text-sm font-bold cursor-pointer"
               >
                 <CheckCircle2 className="w-4 h-4" />

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -417,7 +417,17 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
 }) => {
   const [introIndex, setIntroIndex] = useState(0);
   const [throwCursor, setThrowCursor] = useState(0.08);
+  const throwCursorRef = useRef(0.08);
   const [throwLocked, setThrowLocked] = useState(false);
+  const lastActionTapRef = useRef<Record<string, number>>({});
+
+  const runDualAction = useCallback((key: string, fn: () => void) => {
+    const now = performance.now();
+    const prev = lastActionTapRef.current[key] ?? 0;
+    if (now - prev < 130) return;
+    lastActionTapRef.current[key] = now;
+    fn();
+  }, []);
 
   useEffect(() => {
     if (bossState.stage === 'intro_dialogue') {
@@ -468,6 +478,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
       const elapsedSec = (now - startTime) / 1000;
       const phase = (elapsedSec * speed) % 2;
       const pos = phase <= 1 ? phase : 2 - phase;
+      throwCursorRef.current = pos;
       setThrowCursor(pos);
       rafId = requestAnimationFrame(tick);
     };
@@ -484,20 +495,21 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
     return 1;
   };
 
-  const handleLockThrowTiming = () => {
+  const handleLockThrowTiming = useCallback(() => {
     if (throwLocked || bossState.stage !== 'throw_climax') return;
-    const stars = evaluateStarsFromCursor(throwCursor);
+    const stars = evaluateStarsFromCursor(throwCursorRef.current);
     setThrowLocked(true);
     audioEngine.playTimingStarHit(stars);
     onSubmitThrowMultiplier(stars);
     if (stars < 3) {
       window.setTimeout(() => setThrowLocked(false), 650);
     }
-  };
+  }, [throwLocked, bossState.stage, onSubmitThrowMultiplier]);
 
   useEffect(() => {
     if (!bossState.active || bossState.stage !== 'throw_climax') return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyF') {
         e.preventDefault();
         handleLockThrowTiming();
@@ -505,7 +517,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [bossState.active, bossState.stage, handleLockThrowTiming]);
 
   const inCutsceneSpeechOrBackstory =
     bossState.active &&
@@ -910,9 +922,11 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2 sm:gap-3">
             <span className="font-mono-num text-[11px] sm:text-xs font-bold text-amber-200/85 text-center sm:text-left">
-              Strike true at the golden heart of the eclipse
+              Strike true at the golden heart of the eclipse{' '}
+              <span className="hidden sm:inline text-[#FAF5EE]/65">(Space / Enter / F)</span>
             </span>
             <button
+              type="button"
               onClick={handleLockThrowTiming}
               disabled={throwLocked}
               className="coco-cta w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 rounded-none font-pixel text-[10px] sm:text-xs whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
@@ -1091,7 +1105,7 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
             </div>
           )}
 
-          {showTouchControls && (
+          {showTouchControls ? (
             <div className="flex items-end justify-between gap-2">
               <MobileArrowPad onMove={onTouchMove} size="compact" />
               <div className="pointer-events-auto coco-panel rounded-none p-0.5 sm:p-1 flex gap-1 sm:gap-1.5 touch-none select-none">
@@ -1100,8 +1114,12 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                     type="button"
                     onPointerDown={(e) => {
                       e.stopPropagation();
-                      e.preventDefault();
-                      onMemoryAction?.();
+                      runDualAction('mem_kindle', () => onMemoryAction?.());
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      e.currentTarget.blur();
+                      runDualAction('mem_kindle', () => onMemoryAction?.());
                     }}
                     className="coco-cta px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-none font-pixel text-[7.5px] sm:text-[8.5px] cursor-pointer"
                   >
@@ -1112,13 +1130,23 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                   type="button"
                   onPointerDown={(e) => {
                     e.stopPropagation();
-                    e.preventDefault();
-                    onJump();
+                    runDualAction('mem_jump', onJump);
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.currentTarget.blur();
+                    runDualAction('mem_jump', onJump);
                   }}
                   className="coco-btn px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-none text-emerald-200 font-pixel text-[7.5px] sm:text-[8.5px] cursor-pointer"
                 >
                   JUMP
                 </button>
+              </div>
+            </div>
+          ) : (
+            <div className="hidden sm:flex justify-center">
+              <div className="px-3 py-1 bg-[#090612]/78 border border-amber-300/30 font-mono-num text-[10.5px] text-amber-100/85">
+                WASD Move · Space Jump · E Kindle Memory
               </div>
             </div>
           )}
@@ -1268,7 +1296,17 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
         {showTouchControls ? (
           <MobileArrowPad onMove={onTouchMove} size="compact" />
         ) : (
-          <div />
+          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-[#090612]/78 border border-amber-300/30 text-[10.5px] font-mono-num text-amber-100/85">
+            <span>WASD Move</span>
+            <span className="text-amber-300/50">·</span>
+            <span>Space Jump</span>
+            <span className="text-amber-300/50">·</span>
+            <span>F / Click Slash</span>
+            <span className="text-amber-300/50">·</span>
+            <span>C Dash</span>
+            <span className="text-amber-300/50">·</span>
+            <span>Shift Lock</span>
+          </div>
         )}
 
         {/* Right: Slim Player HP Card + Touch Action Deck (stacked on mobile so nothing overflows) */}
@@ -1300,19 +1338,23 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
           </div>
 
           {showTouchControls && (
-            <div className="coco-panel rounded-none p-0.5 sm:p-1 grid grid-cols-2 gap-0.5 sm:gap-1 touch-none select-none">
+            <div className="coco-panel rounded-none p-1 grid grid-cols-2 gap-1 touch-none select-none">
               <button
                 type="button"
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  e.preventDefault();
-                  onSwingSword();
+                  runDualAction('boss_hit', onSwingSword);
                 }}
-                className={`flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none font-pixel text-[7px] sm:text-[8px] cursor-pointer ${
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.currentTarget.blur();
+                  runDualAction('boss_hit', onSwingSword);
+                }}
+                className={`flex items-center justify-center gap-1 min-w-[54px] min-h-[44px] px-2.5 py-2 rounded-none font-pixel text-[8px] sm:text-[8.5px] cursor-pointer ${
                   bossState.swordInfused ? 'coco-cta' : 'coco-btn text-amber-300'
                 }`}
               >
-                <Swords className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                <Swords className="w-3 h-3" />
                 <span>HIT</span>
               </button>
 
@@ -1320,13 +1362,17 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                 type="button"
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  e.preventDefault();
-                  onDash();
+                  runDualAction('boss_dash', onDash);
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.currentTarget.blur();
+                  runDualAction('boss_dash', onDash);
                 }}
                 disabled={bossState.dashCooldownRatio > 0.05}
-                className="coco-btn flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none font-pixel text-[7px] sm:text-[8px] text-sky-200 disabled:opacity-45"
+                className="coco-btn flex items-center justify-center gap-1 min-w-[54px] min-h-[44px] px-2.5 py-2 rounded-none font-pixel text-[8px] sm:text-[8.5px] text-sky-200 disabled:opacity-45 cursor-pointer"
               >
-                <Wind className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                <Wind className="w-3 h-3" />
                 <span>DASH</span>
               </button>
 
@@ -1334,13 +1380,22 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                 type="button"
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  e.preventDefault();
-                  onJump();
-                  onSwingSword();
+                  runDualAction('boss_air', () => {
+                    onJump();
+                    onSwingSword();
+                  });
                 }}
-                className="coco-btn flex items-center justify-center gap-1 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none text-orange-300 font-pixel text-[7px] sm:text-[8px]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.currentTarget.blur();
+                  runDualAction('boss_air', () => {
+                    onJump();
+                    onSwingSword();
+                  });
+                }}
+                className="coco-btn flex items-center justify-center gap-1 min-w-[54px] min-h-[44px] px-2.5 py-2 rounded-none text-orange-300 font-pixel text-[8px] sm:text-[8.5px] cursor-pointer"
               >
-                <Flame className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                <Flame className="w-3 h-3" />
                 <span>AIR</span>
               </button>
 
@@ -1348,10 +1403,14 @@ export const BossOverlay: React.FC<BossOverlayProps> = ({
                 type="button"
                 onPointerDown={(e) => {
                   e.stopPropagation();
-                  e.preventDefault();
-                  onJump();
+                  runDualAction('boss_jump', onJump);
                 }}
-                className="coco-btn flex items-center justify-center px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-none text-emerald-200 font-pixel text-[7px] sm:text-[8px]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.currentTarget.blur();
+                  runDualAction('boss_jump', onJump);
+                }}
+                className="coco-btn flex items-center justify-center min-w-[54px] min-h-[44px] px-2.5 py-2 rounded-none text-emerald-200 font-pixel text-[8px] sm:text-[8.5px] cursor-pointer"
               >
                 <span>JUMP</span>
               </button>

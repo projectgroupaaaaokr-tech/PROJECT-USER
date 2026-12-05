@@ -95,7 +95,8 @@ export const DialogueTextbox: React.FC<DialogueTextboxProps> = ({
   const isSpeaking = isTyping;
   const shownText = text.slice(0, visibleChars);
 
-  const handleBoxClick = () => {
+  const handleBoxClick = (el?: HTMLElement | null) => {
+    el?.blur();
     if (isTyping) {
       setVisibleChars(text.length);
       onTypingComplete?.();
@@ -110,13 +111,13 @@ export const DialogueTextbox: React.FC<DialogueTextboxProps> = ({
 
   return (
     <div
-      onClick={handleBoxClick}
+      onClick={(e) => handleBoxClick(e.currentTarget)}
       role={onAdvance ? 'button' : undefined}
       tabIndex={onAdvance ? 0 : undefined}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          handleBoxClick();
+          handleBoxClick(e.currentTarget);
         }
       }}
       className={`pointer-events-auto relative w-full ${maxWidthClass} coco-panel coco-ornate rounded-none px-2.5 py-2 sm:px-4 sm:py-3.5 cursor-pointer select-none`}
@@ -171,7 +172,8 @@ export const DialogueTextbox: React.FC<DialogueTextboxProps> = ({
               {onReplayVoice && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.blur();
                     setReplayCount((c) => c + 1);
                     onReplayVoice();
                   }}

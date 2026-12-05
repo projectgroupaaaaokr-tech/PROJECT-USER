@@ -31,11 +31,21 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
 }) => {
   useEffect(() => {
     onBindStagePositionListener(null);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        audioEngine.stopSpeech();
+        onSkip();
+      }
+    };
+    window.addEventListener('keydown', onKey);
     return () => {
+      window.removeEventListener('keydown', onKey);
       audioEngine.stopSpeech();
       onBindStagePositionListener(null);
     };
-  }, [onBindStagePositionListener]);
+  }, [onBindStagePositionListener, onSkip]);
 
   const progress = telemetry.tutorialProgress ?? 0;
   const seg = telemetry.activeSegment;
@@ -188,13 +198,15 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
           <span>{stageLabel}</span>
         </div>
         <button
-          onClick={() => {
+          type="button"
+          onClick={(e) => {
+            e.currentTarget.blur();
             audioEngine.stopSpeech();
             onSkip();
           }}
           className="coco-cta flex items-center gap-1.5 px-4 py-1.5 rounded-none text-xs font-black whitespace-nowrap cursor-pointer"
         >
-          <span>Skip Prologue</span>
+          <span>Skip Prologue (Space/Esc)</span>
           <FastForward className="w-3.5 h-3.5 ui-arrow-nudge-r-idle" />
         </button>
       </div>

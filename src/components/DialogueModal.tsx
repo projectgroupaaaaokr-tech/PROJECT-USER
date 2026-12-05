@@ -21,6 +21,7 @@ import { DialogueTextbox } from './DialogueTextbox';
 import { ChemistryInteractivePage } from './ChemistryInteractivePage';
 import { EnglishStoryAnimation } from './EnglishStoryAnimation';
 import { LanguageBroadcastStage } from './LanguageBroadcastStage';
+import { LanguageBroadcastGame } from './LanguageBroadcastGame';
 import { MathPathExplorerGame } from './MathPathExplorerGame';
 import { SocialStudiesGlobeAnimation } from './SocialStudiesGlobeAnimation';
 import { SubjectIcon } from './Icons';
@@ -192,12 +193,21 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
       npc.id === 'math' ||
       npc.id === 'english' ||
       npc.id === 'social_studies' ||
+      npc.id === 'french' ||
+      npc.id === 'german' ||
       (npc.id === 'chemistry' && chemistryMode === 'interactive');
     onFullscreenOverlayChange?.(isFullscreen);
     return () => {
       onFullscreenOverlayChange?.(false);
     };
   }, [npc.id, chemistryMode, onFullscreenOverlayChange]);
+
+  const isDelegatedMinigame =
+    npc.id === 'math' ||
+    (npc.id === 'chemistry' && chemistryMode === 'interactive') ||
+    (isCutscene && scene?.presentationMode === '2d_story') ||
+    (isCutscene && scene?.presentationMode === 'globe_tour') ||
+    (isCutscene && (npc.id === 'french' || npc.id === 'german'));
 
   useEffect(() => {
     setLineIndex(0);
@@ -215,7 +225,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
     setSolvedCueLines(new Set());
     setCueFeedback(null);
 
-    if (!isCutscene) {
+    if (!isCutscene && npc.id !== 'math' && npc.id !== 'chemistry') {
       setSpokenText(npc.greeting);
       onActiveSpeakerChange?.(npc.id);
       audioEngine.speakDialogue(
@@ -247,7 +257,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
 
   useEffect(() => {
     if (!isCutscene || sceneFinished || inChallenge || lines.length === 0) return;
-    if (npc.id === 'chemistry' && chemistryMode === 'interactive') return;
+    if (isDelegatedMinigame) return;
     const current = lines[lineIndex];
     if (!current) return;
 
@@ -284,7 +294,7 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
     }, durationMs);
 
     return () => window.clearTimeout(timer);
-  }, [isCutscene, sceneFinished, inChallenge, lineIndex, autoPlay, isCuePending, npc, chemistryMode, teacherChallengeQuestions, isRelicEarned]);
+  }, [isCutscene, isDelegatedMinigame, sceneFinished, inChallenge, lineIndex, autoPlay, isCuePending, npc, chemistryMode, teacherChallengeQuestions, isRelicEarned]);
 
   const speakStandard = (text: string) => {
     setSpokenText(text);
@@ -296,6 +306,82 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
       npc.speechLang
     );
   };
+
+  useEffect(() => {
+    const delegated =
+      npc.id === 'math' ||
+      (npc.id === 'chemistry' && chemistryMode === 'interactive') ||
+      (isCutscene && scene?.presentationMode === '2d_story') ||
+      (isCutscene && scene?.presentationMode === 'globe_tour') ||
+      (isCutscene && (npc.id === 'french' || npc.id === 'german'));
+    if (delegated) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (e.code === 'Escape' && !e.repeat) {
+        e.preventDefault();
+        if (showTranscript) {
+          setShowTranscript(false);
+        } else {
+          onClose();
+        }
+        return;
+      }
+
+      if (!isCutscene || !scene) return;
+      if (target && target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) {
+        return;
+      }
+
+      if (!sceneFinished && !inChallenge) {
+        if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          audioEngine.playUiClick();
+          setLineIndex((i) => Math.max(0, i - 1));
+        } else if (
+          e.code === 'ArrowRight' ||
+          (!e.repeat && (e.code === 'Space' || e.code === 'Enter'))
+        ) {
+          if (isCuePending) return;
+          e.preventDefault();
+          audioEngine.playUiClick();
+          if (lineIndex + 1 >= lines.length) {
+            onActiveSpeakerChange?.(null);
+            if (teacherChallengeQuestions && !isRelicEarned) {
+              setChallengeIdx(0);
+              setChallengeFeedback(null);
+              setInChallenge(true);
+            } else {
+              setSceneFinished(true);
+              onCompleteDialogueQuest(npc.id);
+            }
+          } else {
+            setLineIndex((i) => i + 1);
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    npc.id,
+    chemistryMode,
+    isCutscene,
+    scene,
+    showTranscript,
+    sceneFinished,
+    inChallenge,
+    isCuePending,
+    lineIndex,
+    lines.length,
+    teacherChallengeQuestions,
+    isRelicEarned,
+    onActiveSpeakerChange,
+    onCompleteDialogueQuest,
+    onClose,
+  ]);
 
   if (npc.id === 'math') {
     return (
@@ -349,6 +435,18 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
         isRelicEarned={isRelicEarned}
         onClose={onClose}
         onOpenStudio={onOpenStudio}
+        onCompleteDialogueQuest={onCompleteDialogueQuest}
+      />
+    );
+  }
+
+  if (isCutscene && scene && (npc.id === 'french' || npc.id === 'german')) {
+    return (
+      <LanguageBroadcastGame
+        npc={npc}
+        scene={scene}
+        isRelicEarned={isRelicEarned}
+        onClose={onClose}
         onCompleteDialogueQuest={onCompleteDialogueQuest}
       />
     );
@@ -651,6 +749,26 @@ export const DialogueModal: React.FC<DialogueModalProps> = ({
             })()
           ) : (
             <>
+              {npc.id === 'chemistry' && !sceneFinished && (
+                <div className="pointer-events-auto w-full max-w-2xl coco-panel coco-ornate rounded-none p-3 flex items-center justify-between gap-3 bg-[#100A24]/95">
+                  <div className="min-w-0">
+                    <div className="font-pixel text-[8px] sm:text-[9px] text-emerald-300">
+                      APOTHECARY STAGE · ADAM &amp; ALI
+                    </div>
+                    <p className="text-xs text-[#FAF5EE]/85 mt-0.5 truncate">
+                      14 Bones · 3 Joints · 4 Muscle Groups · 5 Embalming Rites
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setChemistryMode('interactive')}
+                    className="coco-cta min-h-[40px] px-3 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Enter Alchemy Lab
+                  </button>
+                </div>
+              )}
+
               {(npc.id === 'french' || npc.id === 'german') && !sceneFinished && (
                 <LanguageBroadcastStage
                   subjectId={npc.id}

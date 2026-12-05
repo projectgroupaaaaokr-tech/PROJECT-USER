@@ -22,6 +22,7 @@ import { createSafeWebGLRenderer } from '../utils/webglSafe';
 import { createEarthGlobeTexture } from '../engine/textures';
 import { DialogueCastMember, DialogueScene, NpcProfile, SubjectId } from '../types/game';
 import { DialogueTextbox } from './DialogueTextbox';
+import { MobileArrowPad } from './MobileControls';
 
 interface SocialStudiesGlobeAnimationProps {
   npc: NpcProfile;
@@ -421,9 +422,13 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
   const [globeReplayKey, setGlobeReplayKey] = useState(0);
   const [globePhaseTag, setGlobePhaseTag] = useState<'spinning' | 'locked' | 'zooming'>('spinning');
 
-  // Fly-Out Finale State
+  // Fly-Out Interactive Flight MX-1102 State
   const [flyOutFinished, setFlyOutFinished] = useState(false);
   const [flyOutReplayKey, setFlyOutReplayKey] = useState(0);
+  const [flyRingsCollected, setFlyRingsCollected] = useState(0);
+  const flyPlaneYNormRef = useRef(0.5);
+  const flySteerDirRef = useRef(0);
+  const flySteerPtrRef = useRef<number | null>(null);
 
   const currentLine = lines[Math.min(lineIndex, Math.max(0, lines.length - 1))];
   const activeAct = currentLine?.actIndex ?? 0;
@@ -442,6 +447,11 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
   const keysHeldRef = useRef<Set<string>>(new Set());
   const touchDirXRef = useRef(0);
   const touchDirYRef = useRef(0);
+  const walkTargetRef = useRef<{ x: number; depth: number } | null>(null);
+  const canvasMetricsRef = useRef<{ scaleUnit: number; groundY: number }>({
+    scaleUnit: 1,
+    groundY: 250,
+  });
   const elevatorAnimRef = useRef<{
     active: boolean;
     elapsed: number;
@@ -668,7 +678,6 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
         setTourCompleted(true);
         setFlightNotificationVisible(true);
         audioEngine.playMarigoldPickup(6);
-        onCompleteDialogueQuest(npc.id);
       } else {
         setLineIndex((i) => i + 1);
       }
@@ -685,7 +694,6 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
     activeMember,
     lines.length,
     npc,
-    onCompleteDialogueQuest,
   ]);
 
   useEffect(() => {
@@ -694,20 +702,57 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
     };
   }, []);
 
-  // Keyboard listener for 2D Airport 4-way movement & [E] interact
+  // Reset directional/touch states cleanly whenever stageMode switches
   useEffect(() => {
-    if (stageMode !== 'airport') {
+    keysHeldRef.current.clear();
+    touchDirXRef.current = 0;
+    touchDirYRef.current = 0;
+    flySteerDirRef.current = 0;
+    flySteerPtrRef.current = null;
+    walkTargetRef.current = null;
+  }, [stageMode]);
+
+  // Keyboard listener for 2D Airport 4-way movement, fly_out steering, tour navigation & [E] interact
+  useEffect(() => {
+    if (stageMode !== 'airport' && stageMode !== 'fly_out' && stageMode !== 'tour') {
       keysHeldRef.current.clear();
       return;
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+
+      if (stageMode === 'tour') {
+        if (target && target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) {
+          target.blur();
+        }
+        if (e.code === 'ArrowRight' || (!e.repeat && (e.code === 'Space' || e.code === 'Enter'))) {
+          e.preventDefault();
+          if (lineIndexRef.current + 1 >= lines.length) {
+            setSceneFinished(true);
+            setTourCompleted(true);
+            setFlightNotificationVisible(true);
+          } else {
+            setLineIndex((i) => Math.min(lines.length - 1, i + 1));
+          }
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          setLineIndex((i) => Math.max(0, i - 1));
+        }
+        return;
+      }
+
+      if (target && target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) {
+        target.blur();
+      }
+
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
       keysHeldRef.current.add(e.code);
 
-      if (e.code === 'KeyE' || e.code === 'Enter') {
+      if (stageMode === 'airport' && !e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) {
         e.preventDefault();
         handleAirportInteract();
       }
@@ -717,21 +762,35 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
       keysHeldRef.current.delete(e.code);
     };
 
-    const onBlur = () => {
+    const clearHeld = () => {
       keysHeldRef.current.clear();
       touchDirXRef.current = 0;
       touchDirYRef.current = 0;
+      flySteerDirRef.current = 0;
+      flySteerPtrRef.current = null;
+      walkTargetRef.current = null;
+    };
+
+    const onWindowPointerEnd = (e: PointerEvent) => {
+      if (flySteerPtrRef.current !== null && e.pointerId === flySteerPtrRef.current) {
+        flySteerPtrRef.current = null;
+        flySteerDirRef.current = 0;
+      }
     };
 
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('blur', onBlur);
+    window.addEventListener('blur', clearHeld);
+    window.addEventListener('pointerup', onWindowPointerEnd);
+    window.addEventListener('pointercancel', onWindowPointerEnd);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', onBlur);
+      window.removeEventListener('blur', clearHeld);
+      window.removeEventListener('pointerup', onWindowPointerEnd);
+      window.removeEventListener('pointercancel', onWindowPointerEnd);
     };
-  }, [stageMode, handleAirportInteract]);
+  }, [stageMode, handleAirportInteract, lines.length]);
 
   // ============================================================================
   // STAGE A: Interactive 2D Airport Exploration Game (Floor 1 & Floor 2)
@@ -773,6 +832,7 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
       const h = logicalH;
       const groundY = h * 0.70;
       const scaleUnit = Math.max(0.75, Math.min(1.22, h / 430));
+      canvasMetricsRef.current = { scaleUnit, groundY };
       const viewWorldW = Math.min(AIRPORT_WORLD_W, w / scaleUnit);
 
       // Update Elevator transition
@@ -790,13 +850,30 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
         }
       }
 
-      // 4-Way Floor Movement (Left/Right + Up/Down depth across terrazzo floor)
+      // 4-Way Floor Movement (Left/Right + Up/Down depth + tap-to-walk across terrazzo floor)
       let moveX = touchDirXRef.current;
       let moveY = touchDirYRef.current;
       if (keysHeldRef.current.has('KeyA') || keysHeldRef.current.has('ArrowLeft')) moveX -= 1;
       if (keysHeldRef.current.has('KeyD') || keysHeldRef.current.has('ArrowRight')) moveX += 1;
       if (keysHeldRef.current.has('KeyW') || keysHeldRef.current.has('ArrowUp')) moveY -= 1;
       if (keysHeldRef.current.has('KeyS') || keysHeldRef.current.has('ArrowDown')) moveY += 1;
+
+      if (Math.abs(moveX) > 0.05 || Math.abs(moveY) > 0.05) {
+        walkTargetRef.current = null;
+        if (airportBubbleRef.current) {
+          setAirportBubble(null);
+        }
+      } else if (walkTargetRef.current && !elev.active) {
+        const dx = walkTargetRef.current.x - playerXRef.current;
+        const dy = walkTargetRef.current.depth - playerDepthRef.current;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 10) {
+          walkTargetRef.current = null;
+        } else {
+          moveX = dx / dist;
+          moveY = dy / dist;
+        }
+      }
 
       moveX = Math.max(-1, Math.min(1, moveX));
       moveY = Math.max(-1, Math.min(1, moveY));
@@ -1261,6 +1338,26 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
         gY - 156
       );
 
+      // Tap-to-walk target marker on terrazzo floor
+      if (walkTargetRef.current && !elev.active) {
+        const pulse = 1 + Math.sin(t * 7) * 0.16;
+        ctx.save();
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(
+          walkTargetRef.current.x,
+          gY + walkTargetRef.current.depth + 4,
+          14 * pulse,
+          5 * pulse,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Draw Player: 2D Don Cempa with subtle 2.5D depth scaling!
       if (!elev.active || elevDoorClose < 0.7) {
         const depthNorm = (playerDepthRef.current + 14) / 68;
@@ -1350,7 +1447,112 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
     const height = Math.max(240, container.clientHeight);
 
     const safe = createSafeWebGLRenderer({ alpha: false, antialias: true });
-    if (!safe) return;
+    if (!safe) {
+      // 2D Animated Earth Globe Fallback if WebGL contexts are exhausted
+      const fallbackCanvas = document.createElement('canvas');
+      fallbackCanvas.style.width = '100%';
+      fallbackCanvas.style.height = '100%';
+      fallbackCanvas.style.display = 'block';
+      container.innerHTML = '';
+      container.appendChild(fallbackCanvas);
+      const ctx2d = fallbackCanvas.getContext('2d');
+      if (!ctx2d) return;
+
+      let animTime2d = 0;
+      let lastNow2d = performance.now();
+      let raf2d = 0;
+      let completed2d = false;
+      let phase2d: 'spinning' | 'locked' | 'zooming' = 'spinning';
+
+      const draw2dGlobe = () => {
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - lastNow2d) / 1000);
+        lastNow2d = now;
+        if (autoPlayRef.current) animTime2d += dt;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(320, container.clientWidth);
+        const h = Math.max(240, container.clientHeight);
+        if (fallbackCanvas.width !== Math.round(w * dpr) || fallbackCanvas.height !== Math.round(h * dpr)) {
+          fallbackCanvas.width = Math.round(w * dpr);
+          fallbackCanvas.height = Math.round(h * dpr);
+        }
+
+        if (animTime2d >= SPIN_END_SEC && animTime2d < STOP_END_SEC && phase2d !== 'locked') {
+          phase2d = 'locked';
+          setGlobePhaseTag('locked');
+          audioEngine.playMarigoldPickup(2);
+        } else if (animTime2d >= STOP_END_SEC && animTime2d < ZOOM_END_SEC && phase2d !== 'zooming') {
+          phase2d = 'zooming';
+          setGlobePhaseTag('zooming');
+        } else if (animTime2d >= ZOOM_END_SEC && autoPlayRef.current && !completed2d) {
+          completed2d = true;
+          audioEngine.playMarigoldPickup(5);
+          if (lineIndexRef.current === 0 && lines.length > 1) {
+            setLineIndex(1);
+          }
+        }
+
+        ctx2d.save();
+        ctx2d.scale(dpr, dpr);
+        ctx2d.fillStyle = '#09051F';
+        ctx2d.fillRect(0, 0, w, h);
+
+        for (let s = 0; s < 48; s++) {
+          ctx2d.fillStyle = s % 3 === 0 ? '#FEF08A' : 'rgba(255,255,255,0.5)';
+          ctx2d.fillRect((s * 137) % w, (s * 79) % h, 2, 2);
+        }
+
+        const zoomScale =
+          animTime2d < STOP_END_SEC
+            ? 1
+            : animTime2d < ZOOM_END_SEC
+            ? 1 + 0.55 * easeInOutCubic((animTime2d - STOP_END_SEC) / (ZOOM_END_SEC - STOP_END_SEC))
+            : 1.55;
+        const r = Math.min(w, h) * 0.28 * zoomScale;
+        const gx = w * 0.5;
+        const gy = h * 0.52;
+
+        // Ocean Globe
+        ctx2d.fillStyle = '#1D4ED8';
+        ctx2d.beginPath();
+        ctx2d.arc(gx, gy, r, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.strokeStyle = '#38BDF8';
+        ctx2d.lineWidth = 4;
+        ctx2d.stroke();
+
+        // Stylized rotating landmass + Mexico Emerald silhouette
+        const rot = animTime2d < SPIN_END_SEC ? (1 - easeOutCubic(animTime2d / SPIN_END_SEC)) * Math.PI * 2 : 0;
+        const mxOff = Math.sin(-rot) * r * 0.35;
+        ctx2d.fillStyle = '#10B981';
+        ctx2d.beginPath();
+        ctx2d.ellipse(gx + mxOff - r * 0.15, gy - r * 0.18, r * 0.32, r * 0.22, -0.3, 0, Math.PI * 2);
+        ctx2d.fill();
+        ctx2d.fillStyle = '#F59E0B';
+        ctx2d.beginPath();
+        ctx2d.arc(gx + mxOff, gy - r * 0.04, 7 + Math.sin(now * 0.008) * 2, 0, Math.PI * 2);
+        ctx2d.fill();
+
+        // Orbiting Fiesta Jet
+        const ang = animTime2d * 1.6;
+        const px = gx + Math.cos(ang) * (r * 1.28);
+        const py = gy + Math.sin(ang) * (r * 0.45);
+        ctx2d.fillStyle = '#FAF5EE';
+        ctx2d.fillRect(px - 10, py - 4, 20, 8);
+        ctx2d.fillStyle = '#F59E0B';
+        ctx2d.fillRect(px - 4, py - 9, 8, 18);
+
+        ctx2d.restore();
+        raf2d = requestAnimationFrame(draw2dGlobe);
+      };
+
+      raf2d = requestAnimationFrame(draw2dGlobe);
+      return () => {
+        cancelAnimationFrame(raf2d);
+        container.innerHTML = '';
+      };
+    }
     const renderer = safe.renderer;
     const isSoftwareGl = safe.isSoftwareGl;
 
@@ -2211,7 +2413,7 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
   }, [stageMode, activeAct, lines]);
 
   // ============================================================================
-  // STAGE C: Airport Takeoff & Flight to Mexico Finale (stageMode === 'fly_out')
+  // STAGE C: Interactive Flight MX-1102 Sky-Flyer to Mexico (stageMode === 'fly_out')
   // ============================================================================
   useEffect(() => {
     if (stageMode !== 'fly_out') return;
@@ -2224,7 +2426,6 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
     let logicalH = 360;
     let currentDpr = 1;
     let cachedFlySky: CanvasGradient | null = null;
-    let lastFlyKey = '';
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -2238,235 +2439,200 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
       sky.addColorStop(0.55, '#2A1452');
       sky.addColorStop(1, '#7C2D12');
       cachedFlySky = sky;
-      lastFlyKey = '';
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    let rafId = 0;
-    const startMs = performance.now();
+    const RING_LABELS = [
+      '1. Ofrendas',
+      '2. Marigolds',
+      '3. Calaveras',
+      '4. Papel Picado',
+      '5. Food & Music',
+      '6. Processions',
+    ];
+    const rings = RING_LABELS.map((label, idx) => ({
+      id: idx,
+      label,
+      xNorm: 1.05 + idx * 0.42,
+      yNorm: 0.24 + ((idx * 37) % 52) / 100,
+      collected: false,
+    }));
+    const clouds = Array.from({ length: 6 }, (_, i) => ({
+      xNorm: 1.2 + i * 0.48,
+      yNorm: 0.18 + ((i * 53) % 62) / 100,
+    }));
+
+    let collectedCount = 0;
+    let invuln = 0;
     let markedDone = false;
+    let rafId = 0;
+    let lastMs = performance.now();
+    const startMs = lastMs;
 
     const tick = () => {
       const now = performance.now();
-      const t = Math.floor(((now - startMs) / 1000) * 10) / 10;
+      const dt = Math.min(0.05, (now - lastMs) / 1000);
+      lastMs = now;
+      const t = (now - startMs) / 1000;
       const w = logicalW;
       const h = logicalH;
-      const groundY = h * 0.78;
-      const scaleUnit = Math.min(w / 920, h / 460);
+      const scaleUnit = Math.max(0.65, Math.min(w / 820, h / 420));
 
-      if (t > 5.0 && !markedDone) {
-        markedDone = true;
-        setFlyOutFinished(true);
-        audioEngine.playMarigoldPickup(6);
-      }
+      invuln = Math.max(0, invuln - dt);
 
-      const flyKey = `${t}|${w}|${h}`;
-      if (flyKey === lastFlyKey) {
-        rafId = requestAnimationFrame(tick);
-        return;
+      // Interactive climb / dive steering
+      let steer = flySteerDirRef.current;
+      if (keysHeldRef.current.has('ArrowUp') || keysHeldRef.current.has('KeyW')) steer -= 1;
+      if (keysHeldRef.current.has('ArrowDown') || keysHeldRef.current.has('KeyS')) steer += 1;
+      flyPlaneYNormRef.current = Math.max(
+        0.14,
+        Math.min(0.84, flyPlaneYNormRef.current + steer * 0.58 * dt)
+      );
+
+      const planeXNorm = 0.25;
+      const planeYNorm = flyPlaneYNormRef.current;
+
+      if (!markedDone) {
+        const scrollSpeed = 0.28;
+        for (const ring of rings) {
+          if (ring.collected) continue;
+          ring.xNorm -= scrollSpeed * dt;
+          if (ring.xNorm < -0.15) {
+            ring.xNorm = 1.15;
+          }
+          if (
+            Math.abs(ring.xNorm - planeXNorm) < 0.08 &&
+            Math.abs(ring.yNorm - planeYNorm) < 0.13
+          ) {
+            ring.collected = true;
+            collectedCount += 1;
+            setFlyRingsCollected(collectedCount);
+            audioEngine.playMarigoldPickup(collectedCount);
+            if (collectedCount >= rings.length && !markedDone) {
+              markedDone = true;
+              setFlyOutFinished(true);
+              setTourCompleted(true);
+              audioEngine.playRelicUnlock();
+            }
+          }
+        }
+        for (const cl of clouds) {
+          cl.xNorm -= (scrollSpeed + 0.06) * dt;
+          if (cl.xNorm < -0.15) {
+            cl.xNorm = 1.2 + Math.random() * 0.35;
+            cl.yNorm = 0.16 + Math.random() * 0.65;
+          }
+          if (
+            invuln <= 0 &&
+            Math.abs(cl.xNorm - planeXNorm) < 0.065 &&
+            Math.abs(cl.yNorm - planeYNorm) < 0.1
+          ) {
+            invuln = 1.0;
+            audioEngine.playUiClick();
+          }
+        }
       }
-      lastFlyKey = flyKey;
 
       ctx.setTransform(currentDpr, 0, 0, currentDpr, 0, 0);
-      ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, w, h);
-      ctx.save();
-
       ctx.fillStyle = cachedFlySky ?? '#09051D';
       ctx.fillRect(0, 0, w, h);
 
       // Stars
-      for (let s = 0; s < 48; s++) {
-        const sx = (s * 181 + t * (t > 2.2 ? -35 : 0)) % w;
-        const wrapX = sx < 0 ? sx + w : sx;
-        const sy = (s * 53) % (groundY * 0.65);
-        ctx.fillStyle = `rgba(254, 240, 138, ${(0.35 + 0.55 * Math.sin(t * 2 + s)).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(wrapX, sy, (s % 2) + 1.2, 0, Math.PI * 2);
-        ctx.fill();
+      for (let s = 0; s < 42; s++) {
+        const sx = (((s * 181 - t * 65) % w) + w) % w;
+        const sy = (s * 53) % (h * 0.72);
+        ctx.fillStyle = `rgba(254, 240, 138, ${(0.35 + 0.5 * Math.sin(t * 2 + s)).toFixed(2)})`;
+        ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
       }
 
-      // Runway ground
-      ctx.fillStyle = '#1E1B2E';
-      ctx.fillRect(0, groundY, w, h - groundY);
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(0, groundY, w, 3);
+      // Horizon clouds below
+      ctx.fillStyle = 'rgba(24, 15, 48, 0.85)';
+      ctx.fillRect(0, h * 0.9, w, h * 0.12);
 
-      // Strobe runway lights
-      for (let r = 0; r < 14; r++) {
-        const rx = ((r * 85 - (t > 1.8 ? (t - 1.8) * 180 : 0)) % w + w) % w;
-        ctx.fillStyle = r % 2 === 0 ? '#FDE047' : '#38BDF8';
-        ctx.beginPath();
-        ctx.arc(rx, groundY + 12, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Phase 1 (0 -> 1.8s): Airport terminal & Anas waving goodbye as Don Cempa boards
-      const termOffset = t > 1.8 ? -(t - 1.8) * 260 : 0;
-      if (termOffset > -w) {
-        ctx.save();
-        ctx.translate(termOffset, 0);
-        ctx.fillStyle = '#1E123B';
+      // Golden Heritage Rings
+      for (const ring of rings) {
+        if (ring.collected) continue;
+        const rx = ring.xNorm * w;
+        const ry = ring.yNorm * h;
         ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 2.5;
-        ctx.fillRect(30, groundY - 155 * scaleUnit, 220 * scaleUnit, 155 * scaleUnit);
-        ctx.strokeRect(30, groundY - 155 * scaleUnit, 220 * scaleUnit, 155 * scaleUnit);
-        ctx.fillStyle = '#FDE047';
-        ctx.font = `bold ${Math.max(12, Math.round(14 * scaleUnit))}px sans-serif`;
-        ctx.fillText('GATE A1 · DEPARTURE', 48, groundY - 125 * scaleUnit);
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(rx, ry, 14, 24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#FEF08A';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#FAF5EE';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(ring.label, rx, ry - 30);
+      }
 
-        drawAnas2D(ctx, 135 * scaleUnit, groundY - 46 * scaleUnit, scaleUnit * 0.85, false, true, t);
+      // Red Eclipse Storm Clouds
+      for (const cl of clouds) {
+        const cx = cl.xNorm * w;
+        const cy = cl.yNorm * h;
+        ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.arc(cx - 14, cy + 4, 13, 0, Math.PI * 2);
+        ctx.arc(cx + 14, cy + 4, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#EF4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
 
-        if (t < 1.55) {
-          const walkP = easeInOutCubic(t / 1.55);
-          const cempaX = THREE.MathUtils.lerp(185 * scaleUnit, w * 0.34, walkP);
-          drawDonCempa2D(
-            ctx,
-            cempaX,
-            groundY - 46 * scaleUnit,
-            scaleUnit * 0.85,
-            1,
-            t * 10,
-            true,
-            false,
-            true,
-            t
-          );
-        }
+      // Player Plane MX-1102
+      const px = planeXNorm * w;
+      const py = planeYNorm * h;
+      if (invuln <= 0 || Math.floor(t * 14) % 2 === 0) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(steer * 0.18);
+        ctx.scale(scaleUnit * 0.9, scaleUnit * 0.9);
+        ctx.fillStyle = '#EC4899';
+        ctx.beginPath();
+        ctx.moveTo(-45, 0);
+        ctx.lineTo(-62, -26);
+        ctx.lineTo(-40, -26);
+        ctx.lineTo(-26, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#FAF5EE';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-50, -6, 108, 22, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#F59E0B';
+        ctx.fillRect(-44, 7, 94, 4);
+        ctx.fillStyle = '#38BDF8';
+        ctx.fillRect(32, -2, 16, 8);
         ctx.restore();
       }
 
-      // Phase 2 (1.6s -> 4.6s): Fiesta Airliner rolls, pitches nose up, and lifts into sky!
-      const rollP = Math.max(0, Math.min(1, (t - 1.7) / 2.8));
-      const liftP = Math.max(0, Math.min(1, (t - 2.3) / 2.6));
-      const planeX =
-        t < 1.7
-          ? w * 0.38
-          : t < 4.5
-            ? THREE.MathUtils.lerp(w * 0.38, w * 0.62, easeInOutCubic(rollP))
-            : w * 0.62 + Math.sin(t * 1.6) * 20;
-      const planeY =
-        groundY - 42 * scaleUnit - easeOutCubic(liftP) * (h * 0.42) + (t > 4.5 ? Math.sin(t * 2.3) * 8 : 0);
-      const planePitch = t < 2.2 ? 0 : t < 4.6 ? -0.22 * Math.sin(liftP * Math.PI) : -0.05;
-
-      // Marigold sparkle jet trail once airborne
-      if (t > 2.2) {
-        for (let p = 0; p < 16; p++) {
-          const age = (p * 0.08 + t * 0.8) % 1;
-          const tx = planeX - 95 * scaleUnit - age * 210 * scaleUnit;
-          const ty = planeY + 12 * scaleUnit + Math.sin(age * 8 + p) * 9 + age * 28;
-          ctx.fillStyle = p % 2 === 0 ? `rgba(251, 191, 36, ${(1 - age).toFixed(2)})` : `rgba(236, 72, 153, ${(1 - age).toFixed(2)})`;
-          ctx.beginPath();
-          ctx.arc(tx, ty, 5 * (1 - age * 0.6), 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // Draw Fiesta Airliner
-      ctx.save();
-      ctx.translate(planeX, planeY);
-      ctx.rotate(planePitch);
-      ctx.scale(scaleUnit * 1.1, scaleUnit * 1.1);
-
-      // Tail fin
-      ctx.fillStyle = '#EC4899';
-      ctx.strokeStyle = '#0F172A';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(-78, 4);
-      ctx.lineTo(-102, -44);
-      ctx.lineTo(-70, -44);
-      ctx.lineTo(-48, 4);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Body
-      ctx.fillStyle = '#FAF5EE';
-      ctx.beginPath();
-      ctx.roundRect(-92, -8, 192, 38, 19);
-      ctx.fill();
-      ctx.stroke();
-
-      // Gold & Teal livery
-      ctx.fillStyle = '#F59E0B';
-      ctx.fillRect(-82, 14, 170, 6);
-      ctx.fillStyle = '#14B8A6';
-      ctx.fillRect(-78, 20, 158, 4);
-
-      // Cockpit + waving Don Cempa at window!
-      ctx.fillStyle = '#38BDF8';
-      ctx.beginPath();
-      ctx.roundRect(62, -2, 26, 14, 6);
-      ctx.fill();
-      for (let win = -54; win <= 38; win += 18) {
-        ctx.fillStyle = win === 20 ? '#F97316' : '#FEF08A';
-        ctx.beginPath();
-        ctx.arc(win, 5, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Main wing
-      ctx.fillStyle = '#E2E8F0';
-      ctx.beginPath();
-      ctx.moveTo(-22, 18);
-      ctx.lineTo(-50, 32);
-      ctx.lineTo(32, 32);
-      ctx.lineTo(18, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-
-      // Phase 3 (3.6s+): Glowing Mexico City Cathedral & Fireworks appear ahead!
-      if (t > 3.6) {
-        const arrAlpha = Math.min(1, (t - 3.6) / 1.4);
-        ctx.save();
-        ctx.globalAlpha = arrAlpha;
-        const mx = w * 0.84;
-        ctx.fillStyle = '#2A1242';
-        ctx.strokeStyle = '#F59E0B';
-        ctx.lineWidth = 2;
-        ctx.fillRect(mx - 65, groundY - 95, 130, 95);
-        ctx.fillRect(mx - 78, groundY - 145, 28, 145);
-        ctx.fillRect(mx + 50, groundY - 145, 28, 145);
-        ctx.strokeRect(mx - 65, groundY - 95, 130, 95);
-
-        // Celebration banner in upper sky
-        ctx.fillStyle = 'rgba(16, 10, 38, 0.92)';
+      if (markedDone) {
+        ctx.fillStyle = 'rgba(16, 10, 38, 0.9)';
         ctx.strokeStyle = '#34D399';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.roundRect(w * 0.5 - 195, 24, 390, 62, 14);
+        ctx.roundRect(w * 0.5 - 165, 22, 330, 56, 12);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#6EE7B7';
-        ctx.font = 'bold 17px sans-serif';
+        ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('¡Bienvenidos a México, Don Cempa!', w * 0.5, 50);
+        ctx.fillText('¡Bienvenidos a México, Don Cempa!', w * 0.5, 46);
         ctx.fillStyle = '#FDE047';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.fillText('Airport Quest Complete · Flight MX-1102 Arrived', w * 0.5, 72);
-
-        // Fireworks bursts
-        for (let f = 0; f < 3; f++) {
-          const fx = w * (0.2 + f * 0.3);
-          const fy = h * 0.28 + (f % 2) * 24;
-          const r = ((t * 44 + f * 20) % 48) + 6;
-          for (let ray = 0; ray < 10; ray++) {
-            const ang = (ray / 10) * Math.PI * 2;
-            ctx.fillStyle = ['#FDE047', '#FB7185', '#34D399'][f];
-            ctx.beginPath();
-            ctx.arc(fx + Math.cos(ang) * r, fy + Math.sin(ang) * r, 3, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-        ctx.restore();
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('6/6 Heritage Rings Cleared · MX-1102 Arrived', w * 0.5, 66);
       }
 
-      ctx.restore();
       rafId = requestAnimationFrame(tick);
     };
 
@@ -2484,7 +2650,6 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
       setTourCompleted(true);
       setFlightNotificationVisible(true);
       audioEngine.playMarigoldPickup(6);
-      onCompleteDialogueQuest(npc.id);
     } else {
       setLineIndex((i) => i + 1);
     }
@@ -2567,11 +2732,11 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
   }, [nearTarget, hasBrochure, tourCompleted, floor]);
 
   return (
-    <div className="fixed inset-0 z-30 bg-[#070414]/92 flex items-center justify-center p-2 sm:p-3">
-      <div className="coco-panel coco-ornate w-full max-w-[1200px] h-[94vh] flex flex-col rounded-none overflow-hidden">
+    <div className="fixed inset-0 z-30 bg-[#070414]/92 flex items-center justify-center p-0 sm:p-3">
+      <div className="coco-panel coco-ornate w-full max-w-[1200px] h-[100dvh] sm:h-[94dvh] flex flex-col rounded-none overflow-hidden">
         {/* TOP HEADER BAR */}
-        <div className="shrink-0 bg-[#100824] border-b-[3px] border-[#090612] px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
+        <div className="shrink-0 bg-[#100824] border-b-[3px] border-[#090612] px-2.5 sm:px-4 py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             {stageMode === 'fly_out' ? (
               <PlaneTakeoff className="w-5 h-5 text-emerald-400 shrink-0" />
             ) : stageMode === 'airport' ? (
@@ -2579,18 +2744,18 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
             ) : (
               <Globe2 className="w-5 h-5 text-sky-400 shrink-0" />
             )}
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="font-crest text-sm sm:text-base font-bold text-[#FAF5EE]">
+                <h2 className="font-crest text-xs sm:text-base font-bold text-[#FAF5EE] truncate">
                   {stageMode === 'airport'
-                    ? 'Terminal Astral — The Grounded Express'
+                    ? 'Terminal Astral · MX-1102'
                     : stageMode === 'fly_out'
-                      ? 'Flight MX-1102 — En Route to Mexico'
+                      ? `Flight MX-1102 · Rings ${flyRingsCollected}/6`
                       : scene.title}
                 </h2>
                 {(isRelicEarned || tourCompleted || sceneFinished) && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-none bg-emerald-950 border-2 border-[#090612] text-emerald-300">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1 text-[10px] font-mono-num font-bold px-1.5 py-0.5 rounded-none bg-emerald-950 border border-[#090612] text-emerald-300 shrink-0">
+                    <CheckCircle2 className="w-3 h-3" />
                     Sealed
                   </span>
                 )}
@@ -2603,53 +2768,170 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            title="Exit"
-            className="coco-btn p-2 rounded-none bg-rose-950 text-rose-200 cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {stageMode === 'airport' && (
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playUiClick();
+                  setAirportBubble(null);
+                  setFlyRingsCollected(0);
+                  setFlyOutFinished(false);
+                  setStageMode('fly_out');
+                }}
+                className="coco-btn min-h-[38px] px-2.5 py-1 rounded-none text-[11px] font-bold text-emerald-300 flex items-center gap-1 cursor-pointer"
+              >
+                <PlaneTakeoff className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Fly MX-1102</span>
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              title="Exit"
+              className="coco-btn min-h-[38px] min-w-[38px] p-2 rounded-none bg-rose-950 text-rose-200 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* UPPER UNOBSTRUCTED GAME / ANIMATION VIEWPORT */}
         <div className="flex-1 min-h-0 relative bg-[#08041A] overflow-hidden">
           {stageMode === 'airport' ? (
             <div className="w-full h-full relative">
-              <canvas ref={airportCanvasRef} className="w-full h-full block" />
+              <canvas
+                ref={airportCanvasRef}
+                onPointerDown={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const { scaleUnit, groundY } = canvasMetricsRef.current;
+                  const worldX = camXRef.current + (e.clientX - rect.left) / scaleUnit;
+                  const gY = groundY / scaleUnit;
+                  const worldY = (e.clientY - rect.top) / scaleUnit;
+                  const targetDepth = Math.max(-14, Math.min(54, worldY - (gY - 56)));
+
+                  const currentNear = nearTargetRef.current;
+                  const landmarkX =
+                    currentNear === 'anas'
+                      ? ANAS_X
+                      : currentNear === 'elevator'
+                        ? ELEVATOR_X
+                        : currentNear === 'brochure'
+                          ? BROCHURE_X
+                          : currentNear === 'kiosk_traditions'
+                            ? KIOSK_TRADITIONS_X
+                            : currentNear === 'kiosk_timeline'
+                              ? KIOSK_TIMELINE_X
+                              : currentNear === 'gate'
+                                ? GATE_X
+                                : null;
+                  if (landmarkX !== null && Math.abs(worldX - landmarkX) < 42 && worldY <= gY + 12) {
+                    handleAirportInteract();
+                    return;
+                  }
+
+                  if (airportBubbleRef.current) {
+                    setAirportBubble(null);
+                  }
+                  walkTargetRef.current = {
+                    x: Math.max(75, Math.min(AIRPORT_WORLD_W - 85, worldX)),
+                    depth: targetDepth,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons <= 0) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const { scaleUnit, groundY } = canvasMetricsRef.current;
+                  const worldX = camXRef.current + (e.clientX - rect.left) / scaleUnit;
+                  const gY = groundY / scaleUnit;
+                  const worldY = (e.clientY - rect.top) / scaleUnit;
+                  const targetDepth = Math.max(-14, Math.min(54, worldY - (gY - 56)));
+                  if (airportBubbleRef.current) {
+                    setAirportBubble(null);
+                  }
+                  walkTargetRef.current = {
+                    x: Math.max(75, Math.min(AIRPORT_WORLD_W - 85, worldX)),
+                    depth: targetDepth,
+                  };
+                }}
+                className="w-full h-full block touch-none cursor-pointer"
+              />
 
               {/* Compact Top-Left Status Plaque */}
-              <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2">
-                <div className="coco-panel px-3 py-1.5 rounded-none text-xs font-mono-num font-bold text-amber-100 flex items-center gap-2">
-                  <span>{floor === 1 ? 'Concourse 1F' : 'Sky Lounge 2F'}</span>
+              <div className="pointer-events-none absolute top-2 left-2 flex flex-wrap items-center gap-1.5">
+                <div className="coco-panel px-2.5 py-1 rounded-none text-[11px] font-mono-num font-bold text-amber-100 flex items-center gap-1.5">
+                  <span>{floor === 1 ? '1F Concourse' : '2F Sky Lounge'}</span>
                   <span className="text-amber-300/40">·</span>
                   <span className={hasBrochure ? 'text-emerald-300' : 'text-amber-200/85'}>
-                    {hasBrochure ? 'Archive ✓' : 'Archive: Unrecovered'}
+                    {hasBrochure ? 'Brochure ✓' : 'Brochure Lost'}
                   </span>
                 </div>
               </div>
 
-              {/* Live Flight Clearance Banner once Briefing Completes */}
               {flightNotificationVisible && (
-                <div className="pointer-events-auto absolute top-3 right-3 max-w-md coco-panel coco-ornate px-3.5 py-2 flex items-center gap-2.5">
+                <div className="pointer-events-auto absolute top-2 right-2 max-w-[210px] sm:max-w-md coco-panel coco-ornate px-2.5 py-1.5 flex items-center gap-2">
                   <Bell className="w-4 h-4 text-emerald-300 shrink-0 ui-icon-wiggle" />
-                  <div className="text-xs leading-snug text-[#FAF5EE]">
-                    <div className="font-mono-num font-bold text-emerald-300">
-                      Flight MX-1102 Cleared
-                    </div>
-                    <div className="text-[#FAF5EE]/85">Gate A1 runway beacons are now lit.</div>
+                  <div className="text-[10px] sm:text-xs leading-tight text-[#FAF5EE]">
+                    <div className="font-mono-num font-bold text-emerald-300">MX-1102 Cleared</div>
                   </div>
+                </div>
+              )}
+
+              {/* Floating Airport Dialogue (NEVER crushes canvas on mobile!) */}
+              {airportBubble && (
+                <div className="pointer-events-none absolute bottom-2 inset-x-2 z-20 flex justify-center">
+                  <DialogueTextbox
+                    characterId={airportBubble.characterId}
+                    speakerName={airportBubble.speakerName}
+                    speakerRole={airportBubble.speakerRole}
+                    text={airportBubble.text}
+                    translation={airportBubble.translation}
+                    accentColor={airportBubble.accentColor}
+                    charDelayMs={24}
+                    showAdvanceArrow={!airportBubble.onConfirmAction}
+                    onAdvance={() => {
+                      if (airportBubble.onConfirmAction) {
+                        airportBubble.onConfirmAction();
+                      } else {
+                        setAirportBubble(null);
+                      }
+                    }}
+                    topRightActions={
+                      <button
+                        type="button"
+                        onClick={() => setAirportBubble(null)}
+                        title="Close Message"
+                        className="coco-btn p-1 rounded-none text-[#FAF5EE] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    }
+                  />
                 </div>
               )}
             </div>
           ) : stageMode === 'fly_out' ? (
             <div className="w-full h-full relative">
-              <canvas ref={flyOutCanvasRef} className="w-full h-full block" />
+              <canvas
+                ref={flyOutCanvasRef}
+                onPointerDown={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const yNorm = (e.clientY - rect.top) / rect.height;
+                  flyPlaneYNormRef.current = Math.max(0.14, Math.min(0.84, yNorm));
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons > 0) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const yNorm = (e.clientY - rect.top) / rect.height;
+                    flyPlaneYNormRef.current = Math.max(0.14, Math.min(0.84, yNorm));
+                  }
+                }}
+                className="w-full h-full block touch-none cursor-ns-resize"
+              />
             </div>
           ) : activeAct === 0 ? (
             <div className="w-full h-full relative">
               <div ref={threeMountRef} className="w-full h-full" />
-              <div className="pointer-events-none absolute top-3 left-3 coco-panel px-3 py-1.5 rounded-none text-xs font-mono-num font-bold text-sky-200">
+              <div className="pointer-events-none absolute top-2 left-2 coco-panel px-2.5 py-1 rounded-none text-xs font-mono-num font-bold text-sky-200">
                 {globePhaseTag === 'spinning' && 'Charting Night Hemisphere...'}
                 {globePhaseTag === 'locked' && 'Target Locked: Mexico (23° N, 102° W)'}
                 {globePhaseTag === 'zooming' && 'Descending into Mexico...'}
@@ -2661,180 +2943,187 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
         </div>
 
         {/* BOTTOM DOCK */}
-        <div className="shrink-0 bg-[#120A24] border-t-[3px] border-[#090612] px-3 py-2.5 flex flex-col items-center gap-2">
+        <div className="shrink-0 bg-[#120A24] border-t-[3px] border-[#090612] px-2.5 py-1.5 flex flex-col items-center gap-1.5">
           {stageMode === 'airport' ? (
-            <>
-              {airportBubble && (
-                <DialogueTextbox
-                  characterId={airportBubble.characterId}
-                  speakerName={airportBubble.speakerName}
-                  speakerRole={airportBubble.speakerRole}
-                  text={airportBubble.text}
-                  translation={airportBubble.translation}
-                  accentColor={airportBubble.accentColor}
-                  charDelayMs={24}
-                  showAdvanceArrow={!airportBubble.onConfirmAction}
-                  onAdvance={() => {
-                    if (airportBubble.onConfirmAction) {
-                      airportBubble.onConfirmAction();
-                    } else {
+            <div className="w-full flex items-center justify-between gap-2 max-w-4xl touch-none">
+              <MobileArrowPad
+                size="compact"
+                onMove={(x, z) => {
+                  touchDirXRef.current = x;
+                  touchDirYRef.current = z;
+                  if (Math.abs(x) > 0.05 || Math.abs(z) > 0.05) {
+                    walkTargetRef.current = null;
+                    if (airportBubbleRef.current) {
                       setAirportBubble(null);
                     }
-                  }}
-                  topRightActions={
-                    <button
-                      type="button"
-                      onClick={() => setAirportBubble(null)}
-                      title="Close Message"
-                      className="coco-btn p-1 rounded-none text-[#FAF5EE] cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
                   }
-                />
-              )}
+                }}
+              />
 
-              {/* Airport 4-Way D-Pad Controls + Context Action Bar */}
-              <div className="w-full flex flex-wrap items-center justify-between gap-3 max-w-4xl">
-                <div className="grid grid-cols-3 gap-1.5 items-center justify-items-center">
-                  <div />
+              <div className="flex items-center gap-2">
+                {airportBubble?.actionLabel && airportBubble.onConfirmAction ? (
                   <button
                     type="button"
-                    aria-label="Move Up"
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      touchDirYRef.current = -1;
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      airportBubble.onConfirmAction?.();
                     }}
-                    onPointerUp={() => {
-                      touchDirYRef.current = 0;
-                    }}
-                    onPointerCancel={() => {
-                      touchDirYRef.current = 0;
-                    }}
-                    onLostPointerCapture={() => {
-                      touchDirYRef.current = 0;
-                    }}
-                    className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
+                    className="coco-cta min-h-[48px] flex items-center gap-1.5 px-4 py-2 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <ArrowUp className="w-4 h-4 text-amber-200" />
-                  </button>
-                  <div />
-
-                  <button
-                    type="button"
-                    aria-label="Move Left"
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      touchDirXRef.current = -1;
-                    }}
-                    onPointerUp={() => {
-                      touchDirXRef.current = 0;
-                    }}
-                    onPointerCancel={() => {
-                      touchDirXRef.current = 0;
-                    }}
-                    onLostPointerCapture={() => {
-                      touchDirXRef.current = 0;
-                    }}
-                    className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                  >
-                    <ArrowLeft className="w-4 h-4 text-amber-200" />
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Move Down"
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      touchDirYRef.current = 1;
-                    }}
-                    onPointerUp={() => {
-                      touchDirYRef.current = 0;
-                    }}
-                    onPointerCancel={() => {
-                      touchDirYRef.current = 0;
-                    }}
-                    onLostPointerCapture={() => {
-                      touchDirYRef.current = 0;
-                    }}
-                    className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                  >
-                    <ArrowDown className="w-4 h-4 text-amber-200" />
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Move Right"
-                    onPointerDown={(e) => {
-                      e.currentTarget.setPointerCapture(e.pointerId);
-                      touchDirXRef.current = 1;
-                    }}
-                    onPointerUp={() => {
-                      touchDirXRef.current = 0;
-                    }}
-                    onPointerCancel={() => {
-                      touchDirXRef.current = 0;
-                    }}
-                    onLostPointerCapture={() => {
-                      touchDirXRef.current = 0;
-                    }}
-                    className="coco-btn w-10 h-9 flex items-center justify-center rounded-none cursor-pointer touch-none select-none"
-                  >
-                    <ArrowRight className="w-4 h-4 text-amber-200" />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  {airportBubble?.actionLabel && airportBubble.onConfirmAction ? (
-                    <button
-                      type="button"
-                      onClick={airportBubble.onConfirmAction}
-                      className="coco-cta flex items-center gap-1.5 px-4 py-2 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>{airportBubble.actionLabel}</span>
-                    </button>
-                  ) : airportInteractLabel ? (
-                    <button
-                      type="button"
-                      onClick={handleAirportInteract}
-                      className="coco-cta flex items-center gap-1.5 px-4 py-2 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      {nearTarget === 'gate' && tourCompleted && (
-                        <PlaneTakeoff className="w-3.5 h-3.5" />
-                      )}
-                      <span>{airportInteractLabel}</span>
-                    </button>
-                  ) : (
-                    <span className="text-xs font-mono-num font-semibold text-amber-200/80 px-2">
-                      {airportObjectiveText}
+                    <Sparkles className="w-4 h-4" />
+                    <span>{airportBubble.actionLabel}</span>
+                    <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+                      E
                     </span>
-                  )}
-                </div>
+                  </button>
+                ) : airportInteractLabel ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      handleAirportInteract();
+                    }}
+                    className="coco-cta min-h-[48px] flex items-center gap-1.5 px-4 py-2 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    {nearTarget === 'gate' && tourCompleted && (
+                      <PlaneTakeoff className="w-4 h-4" />
+                    )}
+                    <span>{airportInteractLabel}</span>
+                    <span className="hidden sm:inline-block px-1.5 py-0.5 bg-[#090612] text-amber-300 font-mono-num text-[10px] font-bold">
+                      E
+                    </span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] font-mono-num font-semibold text-amber-200/80 text-right px-1">
+                    {airportObjectiveText}
+                  </span>
+                )}
               </div>
-            </>
-          ) : stageMode === 'fly_out' ? (
-            <div className="coco-panel coco-ornate flex flex-wrap items-center justify-center gap-2.5 rounded-none px-4 py-2.5">
-              <PlaneTakeoff className="w-5 h-5 text-emerald-400 shrink-0" />
-              <span className="text-xs sm:text-sm font-bold text-emerald-200 mr-1">
-                {flyOutFinished
-                  ? 'Flight MX-1102 Arrived — Relic of the Heritage Voyage Awakened.'
-                  : 'Flight MX-1102 Ascending Toward Mexico City...'}
-              </span>
-              <button
-                onClick={replayAirportAdventure}
-                className="coco-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
-                <span>Replay Terminal</span>
-              </button>
-              <button
-                onClick={onClose}
-                className="coco-cta px-3.5 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Return to Plaza
-              </button>
             </div>
+          ) : stageMode === 'fly_out' ? (
+            flyOutFinished ? (
+              <div className="w-full flex flex-wrap items-center justify-center gap-2 py-1">
+                <span className="text-xs font-bold text-emerald-300">
+                  Flight MX-1102 Arrived!
+                </span>
+                {!isRelicEarned && (
+                  <button
+                    type="button"
+                    onClick={() => onCompleteDialogueQuest(npc.id)}
+                    className="coco-cta min-h-[44px] flex items-center gap-1.5 px-4 py-1.5 rounded-none text-xs font-bold cursor-pointer"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Claim Social Studies Seal</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={startBriefingTour}
+                  className="coco-btn min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold cursor-pointer"
+                >
+                  <Globe2 className="w-4 h-4 text-sky-300" />
+                  <span>3D Atlas & Tour</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="coco-btn min-h-[44px] px-4 py-1.5 rounded-none text-xs font-bold cursor-pointer"
+                >
+                  Return to Plaza
+                </button>
+              </div>
+            ) : (
+              <div className="w-full flex items-center justify-between gap-2 max-w-4xl touch-none">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                      flySteerPtrRef.current = e.pointerId;
+                      try {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      } catch {
+                        // ignore
+                      }
+                      flySteerDirRef.current = -1;
+                    }}
+                    onPointerUp={(e) => {
+                      if (flySteerPtrRef.current === null || e.pointerId === flySteerPtrRef.current) {
+                        flySteerPtrRef.current = null;
+                        flySteerDirRef.current = 0;
+                      }
+                    }}
+                    onPointerCancel={(e) => {
+                      if (flySteerPtrRef.current === null || e.pointerId === flySteerPtrRef.current) {
+                        flySteerPtrRef.current = null;
+                        flySteerDirRef.current = 0;
+                      }
+                    }}
+                    onPointerLeave={(e) => {
+                      if (!e.currentTarget.hasPointerCapture?.(e.pointerId) && e.pointerId === flySteerPtrRef.current) {
+                        flySteerPtrRef.current = null;
+                        flySteerDirRef.current = 0;
+                      }
+                    }}
+                    onLostPointerCapture={() => {
+                      flySteerPtrRef.current = null;
+                      flySteerDirRef.current = 0;
+                    }}
+                    className="coco-btn min-w-[78px] min-h-[48px] flex items-center justify-center gap-1 px-3 py-2 font-bold text-xs cursor-pointer"
+                  >
+                    <ArrowUp className="w-5 h-5 text-amber-300" />
+                    <span>CLIMB</span>
+                  </button>
+                  <button
+                    type="button"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                      flySteerPtrRef.current = e.pointerId;
+                      try {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      } catch {
+                        // ignore
+                      }
+                      flySteerDirRef.current = 1;
+                    }}
+                    onPointerUp={(e) => {
+                      if (flySteerPtrRef.current === null || e.pointerId === flySteerPtrRef.current) {
+                        flySteerPtrRef.current = null;
+                        flySteerDirRef.current = 0;
+                      }
+                    }}
+                    onPointerCancel={(e) => {
+                      if (flySteerPtrRef.current === null || e.pointerId === flySteerPtrRef.current) {
+                        flySteerPtrRef.current = null;
+                        flySteerDirRef.current = 0;
+                      }
+                    }}
+                    onPointerLeave={(e) => {
+                      if (!e.currentTarget.hasPointerCapture?.(e.pointerId) && e.pointerId === flySteerPtrRef.current) {
+                        flySteerPtrRef.current = null;
+                        flySteerDirRef.current = 0;
+                      }
+                    }}
+                    onLostPointerCapture={() => {
+                      flySteerPtrRef.current = null;
+                      flySteerDirRef.current = 0;
+                    }}
+                    className="coco-btn min-w-[78px] min-h-[48px] flex items-center justify-center gap-1 px-3 py-2 font-bold text-xs cursor-pointer"
+                  >
+                    <ArrowDown className="w-5 h-5 text-amber-300" />
+                    <span>DIVE</span>
+                  </button>
+                </div>
+                <span className="text-[11px] font-mono-num text-amber-200/85 text-right">
+                  <span className="sm:hidden">Steer or drag plane through 6 Golden Rings! ({flyRingsCollected}/6)</span>
+                  <span className="hidden sm:inline">W/S or ↑/↓ or Drag Plane · 6 Golden Rings ({flyRingsCollected}/6)</span>
+                </span>
+              </div>
+            )
           ) : (
             <>
               {!sceneFinished && currentLine && (
@@ -2869,14 +3158,23 @@ export const SocialStudiesGlobeAnimation: React.FC<SocialStudiesGlobeAnimationPr
                   </span>
                   <button
                     onClick={returnToAirportToBoard}
-                    className="coco-cta flex items-center gap-1.5 px-4 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="coco-cta min-h-[44px] flex items-center gap-1.5 px-4 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <PlaneTakeoff className="w-4 h-4" />
                     <span>Return to Gate A1 →</span>
                   </button>
+                  {!isRelicEarned && (
+                    <button
+                      onClick={() => onCompleteDialogueQuest(npc.id)}
+                      className="coco-btn min-h-[44px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-none text-xs font-bold text-emerald-300 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Claim Seal Now</span>
+                    </button>
+                  )}
                   <button
                     onClick={replayGlobe}
-                    className="coco-btn flex items-center gap-1.5 px-3.5 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+                    className="coco-btn min-h-[44px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-none text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5 text-amber-300" />
                     <span>Replay Atlas</span>
